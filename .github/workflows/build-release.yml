@@ -31,7 +31,9 @@ jobs:
         run: |
           sh -n src/build-q2.sh tests/run_tests.sh tools/ci-sysroot.sh
           sh -n package/.dailyred/run
-          grep -Fqx 'exec /tmp/q2-dailyred.bin' package/.dailyred/run
+          grep -Fqx 'exec /tmp/q2-dailyred.bin "$@"' package/.dailyred/run
+          grep -Fqx 'audio=1' package/.dailyred/q2app
+          grep -Fqx 'gameview=1' package/.dailyred/q2app
           bash -n scripts/fetch-pokefirered.sh scripts/build-rom-linux.sh scripts/setup-linux.sh
       - name: Run host logic tests
         run: sh tests/run_tests.sh

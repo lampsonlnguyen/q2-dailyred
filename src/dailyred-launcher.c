@@ -556,7 +556,8 @@ static void audio2_poll(uint64_t now)
             dirty = 1;
         } else if (!audio_timeout && now - audio_request_time > 5000000000ull) {
             audio_timeout = true;
-            status("Waiting for Q2 audio. You can exit if it does not respond.");
+            pending_action = 0;
+            status("Q2 audio did not respond. Try Sound again.");
         }
     }
     if (!native_yielded) return;
@@ -571,7 +572,7 @@ static void audio2_poll(uint64_t now)
 
 static uint64_t audio_deadline(void)
 {
-    if (pending_action) return audio_request_time + 5000000000ull;
+    if (pending_action) return clock_ns() + 100000000ull;
     if (native_yielded && native_request_time) return native_request_time + 5000000000ull;
     return UINT64_MAX;
 }
@@ -580,7 +581,7 @@ static uint64_t audio_deadline(void)
  * write "now"; the firmware replaces the file with "open" (see audio2_poll). */
 static void request_now_playing(void)
 {
-    if (!firmware_keys) return;
+    if (!native_supported || pending_action) return;
     yield_player();
     (void)switch_audio2(AUDIO_MUSIC, false);
     if (!file_write(NATIVE_VIEW, "now", 3)) {
@@ -894,8 +895,8 @@ static bool load_rom_daily(void)
         fprintf(stderr, "DAILYRED-CONF-V2 not found in %s\n", path);
         return false;
     }
-    fprintf(stderr, "Daily Red: seed=%u wins=%u battles=%u daily=%d config@+%ld\n",
-            seed, wins, battles, practice_mode ? 0 : 1, config);
+    fprintf(stderr, "Daily Red: wins=%u battles=%u daily=%d config@+%ld\n",
+            wins, battles, practice_mode ? 0 : 1, config);
 
     struct retro_system_info system_info = {0};
     gpsp.get_system_info(&system_info);
@@ -1081,6 +1082,7 @@ static void menu_confirm(void);
 static void menu_back(void);
 static void set_screen_menu(void);
 static int launcher_rows(void);
+static int pause_rows(void);
 static void launcher_activate(int row);
 static void refresh_launcher_state(void);
 static void tap_menu_or_launcher(int x, int y);
@@ -1179,7 +1181,7 @@ static void set_screen_menu(void)
 static void menu_move(int direction)
 {
     if (screen == SCREEN_MENU) {
-        int rows = music_only ? 3 : firmware_keys ? 5 : 4;
+        int rows = pause_rows();
         menu_focus += direction;
         if (menu_focus < 0) menu_focus = rows - 1;
         if (menu_focus >= rows) menu_focus = 0;
@@ -1218,7 +1220,8 @@ static void read_event(Event e)
         } else if (id == P_RETURN) {
             menu_back();
         }
-        /* P_PLAY / P_PREVIOUS / P_NEXT do nothing in menus: the wheel steps. */
+        else if (id == P_PREVIOUS) menu_move(-1);
+        else if (id == P_NEXT) menu_move(1);
     } else {
         held_buttons &= ~bit;
         if (screen == SCREEN_GAME) physical_keys &= ~physical_to_key(id);
@@ -1229,43 +1232,30 @@ static void read_event(Event e)
 /* Launcher + menu UI                                                  */
 /* ------------------------------------------------------------------ */
 
-static int launcher_rows(void)
-{
-    int rows = 0;
-    if (!played_today && !rom_missing) ++rows;       /* Play today's battle */
-    if (!rom_missing) ++rows;                         /* Practice */
-    ++rows;                                           /* Exit */
-    return rows;
-}
+enum LauncherRow { ROW_DAILY, ROW_PRACTICE, ROW_EXIT, ROW_COUNT };
+enum { LAUNCH_Y = 155, LAUNCH_H = 43, PAUSE_Y = 62, PAUSE_H = 42 };
+
+static int launcher_rows(void) { return ROW_COUNT; }
+static int pause_rows(void) { return 3 + (audio2 ? 1 : 0) + (native_supported ? 1 : 0); }
 
 static void launcher_activate(int row)
 {
-    int index = 0;
-    if (!played_today && !rom_missing) {
-        if (row == index) {
-            practice_mode = false;
-            dailyred_today(today);
-            seed = dailyred_seed(today);
-            if (load_rom_daily()) return;
-            status("Could not start today's battle");
-            return;
-        }
-        ++index;
+    if (row == ROW_EXIT) {
+        finish_rom(false);
+        quitting = 1;
+        return;
     }
-    if (!rom_missing) {
-        if (row == index) {
-            practice_mode = true;
-            seed = practice_seed();
-            if (load_rom_daily()) return;
-            status("Could not start the practice battle");
-            return;
-        }
-        ++index;
+    if (row != ROW_DAILY && row != ROW_PRACTICE) return;
+    if (rom_missing) { status("Copy dailyred.gba to /.dailyred/ first."); return; }
+    refresh_launcher_state();
+    if (row == ROW_DAILY && played_today) {
+        status("Daily battle complete. Try Practice Run.");
+        return;
     }
-    (void)index;
-    /* Exit row (or the only row when already played / no ROM). */
-    finish_rom(false);
-    quitting = 1;
+    practice_mode = row == ROW_PRACTICE;
+    seed = practice_mode ? practice_seed() : dailyred_seed(today);
+    if (load_rom_daily()) return;
+    status(practice_mode ? "Could not start Practice Run" : "Could not start today's battle");
 }
 
 static void menu_confirm(void)
@@ -1276,13 +1266,15 @@ static void menu_confirm(void)
      * 3 Picture, 4 Exit to launcher. */
     int row = menu_focus;
     if (row == 0) { screen = SCREEN_GAME; dirty = 1; return; }
-    if (!music_only && row == 1) {
+    int index = 1;
+    if (audio2 && row == index++) {
+        if (pending_action) return;
         if (music_mode) (void)switch_audio2(AUDIO_GAME, true);
         else (void)switch_audio2(AUDIO_MUSIC, true);
         return;
     }
-    if (firmware_keys && row == 2) { request_now_playing(); return; }
-    if (row == (music_only ? 1 : firmware_keys ? 3 : 2)) {
+    if (native_supported && row == index++) { request_now_playing(); return; }
+    if (row == index) {
         scaling = (scaling + 1) % SCALE_COUNT;
         video_filter = video_filter == FILTER_SHARP_BILINEAR ? FILTER_NEAREST : FILTER_SHARP_BILINEAR;
         dirty = 1;
@@ -1303,24 +1295,16 @@ static void menu_back(void)
     else if (screen == SCREEN_LAUNCHER) { finish_rom(false); quitting = 1; }
 }
 
-/* Touch tap on a menu/launcher row: launcher rows start at y=232 (22 px
- * each), in-game menu rows at y=70 (26 px each). */
+/* Shared drawing/hit-test geometry; never activate a tap outside a row. */
 static void tap_menu_or_launcher(int x, int y)
 {
-    (void)x;
-    if (screen == SCREEN_LAUNCHER) {
-        int row = (y - 232) / 22;
-        if (row >= 0 && row < launcher_rows()) {
-            launcher_focus = row;
-            launcher_activate(row);
-        }
-    } else if (screen == SCREEN_MENU) {
-        int rows = music_only ? 3 : firmware_keys ? 5 : 4;
-        int row = (y - 70) / 26;
-        if (row >= 0 && row < rows) {
-            menu_focus = row;
-            menu_confirm();
-        }
+    if (x < 12 || x >= WIDTH - 12) return;
+    if (screen == SCREEN_LAUNCHER && y >= LAUNCH_Y && y < LAUNCH_Y + launcher_rows() * LAUNCH_H) {
+        launcher_focus = (y - LAUNCH_Y) / LAUNCH_H;
+        launcher_activate(launcher_focus);
+    } else if (screen == SCREEN_MENU && y >= PAUSE_Y && y < PAUSE_Y + pause_rows() * PAUSE_H) {
+        menu_focus = (y - PAUSE_Y) / PAUSE_H;
+        menu_confirm();
     }
 }
 
@@ -1335,72 +1319,53 @@ static void refresh_launcher_state(void)
     played_redraw_at = 0;
 }
 
+/* Large, full-width focus targets for both wheel and touch navigation. */
+static void selection_row(int y, int height, const char *label, const char *detail,
+                          bool selected, bool enabled)
+{
+    uint32_t ink = selected ? WHITE : enabled ? WHITE : GRAY;
+    rect(12, y, WIDTH - 24, height - 3, selected ? RGB(0x6f292f) : RGB(0x19272c));
+    if (selected) rect(12, y, 4, height - 3, RGB(0xf17b7b));
+    text_at(24, y + (detail ? 2 : (height - 17) / 2), label, ink, WIDTH - 44);
+    if (detail) text_at(24, y + 21, detail, selected ? RGB(0xffd7d7) : GRAY, WIDTH - 44);
+    if (selected) text_at(WIDTH - 30, y + (height - 17) / 2, ">", WHITE, WIDTH - 12);
+}
+
 static void draw_launcher(void)
 {
     char line[128];
     header("Daily Red", "One battle with RED, every day.");
-    int y = 62;
-    text_at(17, y, "Today", GRAY, WIDTH - 16);
-    snprintf(line, sizeof line, "%s", today);
-    text_at(90, y, line, WHITE, WIDTH - 16);
-    y += 22;
-
+    rect(12, 52, WIDTH - 24, 2, RGB(0x723039));
     unsigned ws, ds;
     dailyred_current_streaks(&stats, today, &ws, &ds);
-    snprintf(line, sizeof line, "Record: %u wins / %u battles", stats.wins, stats.wins + stats.losses);
-    text_at(17, y, line, WHITE, WIDTH - 16);
-    y += 22;
-    snprintf(line, sizeof line, "Streaks: %u win, %u day", ws, ds);
-    text_at(17, y, line, WHITE, WIDTH - 16);
-    y += 30;
-
+    snprintf(line, sizeof line, "%s   |   %u wins / %u battles", today, stats.wins, stats.wins + stats.losses);
+    text_at(17, 63, line, WHITE, WIDTH - 16);
+    snprintf(line, sizeof line, "Win streak: %u    Day streak: %u", ws, ds);
+    text_at(17, 85, line, GRAY, WIDTH - 16);
     if (rom_missing) {
-        text_at(17, y, "No ROM found.", RED_INK, WIDTH - 16);
-        y += 22;
-        text_at(17, y, "Build it (scripts/build-rom-linux.sh)", GRAY, WIDTH - 16);
-        y += 22;
-        text_at(17, y, "and copy dailyred.gba to /.dailyred/", GRAY, WIDTH - 16);
-        y += 22;
+        text_at(17, 109, "Game ROM missing", RED_INK, WIDTH - 16);
+        text_at(17, 130, "Copy dailyred.gba to /.dailyred/", GRAY, WIDTH - 16);
     } else if (played_today) {
         const char *result = dailyred_result_for(&stats, today);
-        snprintf(line, sizeof line, "%s", !strcmp(result, "won") ? "You beat RED today!" : "RED won today.");
-        text_at(17, y, line, ACCENT, WIDTH - 16);
-        y += 22;
+        text_at(17, 109, result && !strcmp(result, "won") ? "You beat RED today!" : "Daily battle complete.", ACCENT, WIDTH - 16);
         char countdown[9];
         dailyred_format_countdown(dailyred_ms_until_tomorrow(time(NULL)), countdown);
         snprintf(line, sizeof line, "Next battle in %s", countdown);
-        text_at(17, y, line, WHITE, WIDTH - 16);
-        y += 22;
-        if (status_fallback)
-            text_at(17, y, "Status link was unavailable; see log.", GRAY, WIDTH - 16);
-    } else if (status_fallback) {
-        text_at(17, y, "Status link unavailable:", RED_INK, WIDTH - 16);
-        y += 22;
-        text_at(17, y, "leaving a battle counts as a loss.", GRAY, WIDTH - 16);
-        y += 22;
+        text_at(17, 130, line, WHITE, WIDTH - 16);
+    } else {
+        text_at(17, 109, "Today's challenge is ready.", ACCENT, WIDTH - 16);
+        text_at(17, 130, "One official attempt per day.", GRAY, WIDTH - 16);
     }
 
-    /* Rows. */
-    int row = 0, ry = 232;
-    if (!played_today && !rom_missing) {
-        bool chosen = launcher_focus == row;
-        text_at(17, ry, chosen ? "> Play today's battle" : "  Play today's battle",
-                chosen ? ACCENT : WHITE, WIDTH - 16);
-        ry += 22;
-        ++row;
-    }
-    if (!rom_missing) {
-        bool chosen = launcher_focus == row;
-        text_at(17, ry, chosen ? "> Practice" : "  Practice",
-                chosen ? ACCENT : WHITE, WIDTH - 16);
-        ry += 22;
-        ++row;
-    }
-    {
-        bool chosen = launcher_focus == row;
-        text_at(17, ry, chosen ? "> Exit" : "  Exit", chosen ? ACCENT : WHITE, WIDTH - 16);
-    }
-    if (notice_end > clock_ns()) text_at(17, 296, notice, GRAY, WIDTH - 16);
+    selection_row(LAUNCH_Y, LAUNCH_H, "Daily Battle",
+                  rom_missing ? "ROM required" : played_today ? "Completed today" : "Play today's challenge",
+                  launcher_focus == ROW_DAILY, !rom_missing && !played_today);
+    selection_row(LAUNCH_Y + LAUNCH_H, LAUNCH_H, "Practice Run",
+                  rom_missing ? "ROM required" : "New teams, no effect on your record",
+                  launcher_focus == ROW_PRACTICE, !rom_missing);
+    selection_row(LAUNCH_Y + 2 * LAUNCH_H, LAUNCH_H, "Exit", NULL,
+                  launcher_focus == ROW_EXIT, true);
+    text_at(17, 296, notice_end > clock_ns() ? notice : "Wheel: select   Centre: confirm", GRAY, WIDTH - 16);
 }
 
 static void draw_game(void)
@@ -1428,19 +1393,16 @@ static void draw_menu(void)
     rows[count++] = "Resume";
     char sound[32];
     snprintf(sound, sizeof sound, "Sound: %s", music_mode ? "Q2 Music" : "Game");
-    if (!music_only) rows[count++] = sound;
-    if (firmware_keys) rows[count++] = "Q2 Now Playing";
+    if (audio2) rows[count++] = pending_action ? "Sound: switching..." : sound;
+    if (native_supported) rows[count++] = "Q2 Now Playing";
     char picture[40];
     snprintf(picture, sizeof picture, "Picture: %s / %s", scale_names[scaling],
              video_filter == FILTER_SHARP_BILINEAR ? "Sharp" : "Nearest");
     rows[count++] = picture;
     rows[count++] = "Exit to launcher";
-    for (int i = 0; i < count; ++i) {
-        char line[64];
-        snprintf(line, sizeof line, "%s %s", menu_focus == i ? ">" : " ", rows[i]);
-        text_at(17, 70 + i * 26, line, menu_focus == i ? ACCENT : WHITE, WIDTH - 16);
-    }
-    text_at(17, 296, "Centre: choose   Return: back", GRAY, WIDTH - 16);
+    for (int i = 0; i < count; ++i)
+        selection_row(PAUSE_Y + i * PAUSE_H, PAUSE_H, rows[i], NULL, menu_focus == i, true);
+    text_at(17, 296, notice_end > clock_ns() ? notice : "Centre: choose   Return: back", GRAY, WIDTH - 16);
 }
 
 static void draw_ui(void)
@@ -1562,6 +1524,7 @@ int main(int argc, char **argv)
                        read_text(path, mode, sizeof mode) && has_cap(mode, "music");
         if (!prefer_music) (void)switch_audio2(AUDIO_GAME, false);
     }
+    if (played_today) launcher_focus = ROW_PRACTICE;
     if (!music_only && !raw_buttons && !native_supported && !firmware_keys && !notice_end)
         status("Limited input: holding Up may exit");
 
@@ -1617,6 +1580,7 @@ int main(int argc, char **argv)
                 screen = SCREEN_LAUNCHER;
                 refresh_launcher_state();
                 finished_at = 0;
+                if (played_today) launcher_focus = ROW_PRACTICE;
                 status(played_today && !strcmp(stats.last_result, "won")
                            ? "You beat RED today!"
                            : "RED won today. Come back tomorrow.");

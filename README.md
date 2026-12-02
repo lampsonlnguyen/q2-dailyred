@@ -39,7 +39,7 @@ Q2 launcher ──▶ today's local date → FNV-1a seed → patch a RAM copy of
   the moment RED's battle starts — same as the website.
 - **Your record lives on the SD card** (`/mnt/mmc/dailyred/stats.json`):
   wins, losses, win streak, day streak. The game itself never saves.
-- **Practice mode:** select Practice at any time, even after completing the daily battle. Each launch generates a new seed internally; practice boots with `daily=0` and records nothing.
+- **Practice mode:** select Practice Run at any time, even after completing the daily battle. Each launch generates a new seed internally; practice boots with `daily=0` and records nothing.
 
 See [DESIGN.md](DESIGN.md) for the full design (seed, stats state machine,
 controls, screen, audio, and the list of unknowns).
@@ -96,7 +96,7 @@ ROM is missing, the launcher says so instead of failing.
 | Centre | A / Confirm | Confirm |
 | Wheel | Cycle battle choices | Step (21/tick) |
 
-Swipe inward from either screen edge to open Pause (Resume / Picture / Exit to launcher). Game audio is disabled so Q2 music can continue.
+Swipe inward from either screen edge to open Pause (Resume / Picture / Exit to launcher). Original GBA music and sound effects play by default. On audio2-capable firmware, the pause menu can switch between game sound and Q2 music. On the first launch after updating, exit and re-enter Games if prompted to refresh the manifest.
 
 - The battle starts automatically on entering the summit. Losing does not white you out.
 - After the closing messages the game fades to black; the launcher returns

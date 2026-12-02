@@ -93,7 +93,7 @@ Do not rename the files or create an extra nested .dailyred directory.
 ## 3. Playing
 
 - **Play today's battle:** one official battle per local calendar day. The battle begins automatically. Quitting an official battle after it starts counts as a loss.
-- **Practice:** unlimited attempts, including after completing the official daily battle. A new team is generated internally for each launch; practice never affects your official record or streaks.
+- **Practice Run:** unlimited attempts, including after completing the official daily battle. A new team is generated internally for each launch; practice never affects your official record or streaks.
 - **Exit:** close the launcher.
 
 | Control | Action |
@@ -104,7 +104,7 @@ Do not rename the files or create an extra nested .dailyred directory.
 | Swipe inward from either screen edge | Open pause menu |
 | Previous / Next / Play-Pause | Not mapped to GBA controls |
 
-The pause menu offers Resume, Picture and Exit to launcher. Game audio is disabled to allow Q2 music playback.
+The pause menu offers Resume, Picture and Exit to launcher. Original GBA music and sound effects are enabled by default. On audio2-capable firmware, Sound switches between the game and Q2 music; follow the first-launch prompt to exit and re-enter Games if the manifest was upgraded. Practice Run never changes the daily result.
 
 ## 4. Updates and troubleshooting
 

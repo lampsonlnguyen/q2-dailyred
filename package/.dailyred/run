@@ -13,4 +13,4 @@ chmod 755 /tmp/q2-dailyred.bin
 # Allow the game to be reclaimed before Q2 Pod's own process under OOM.
 echo 1000 > /proc/self/oom_score_adj 2>/dev/null || true
 cd /tmp
-exec /tmp/q2-dailyred.bin
+exec /tmp/q2-dailyred.bin "$@"
