@@ -96,13 +96,13 @@ static const char *data_dir = DATA_DIR_DEFAULT;
 /* Screens / picture                                                   */
 /* ------------------------------------------------------------------ */
 
-enum Screen { SCREEN_LAUNCHER, SCREEN_GAME, SCREEN_MENU };
+enum Screen { SCREEN_LAUNCHER, SCREEN_GAME, SCREEN_MENU, SCREEN_TITLE };
 enum Scale { SCALE_FIT, SCALE_CROP, SCALE_STRETCH, SCALE_INTEGER, SCALE_COUNT };
 enum VideoFilter { FILTER_NEAREST, FILTER_SHARP_BILINEAR };
 
 static const char *const scale_names[SCALE_COUNT] = {"Fit", "Crop", "Stretch", "Integer"};
 
-static enum Screen screen = SCREEN_LAUNCHER;
+static enum Screen screen = SCREEN_TITLE;
 static enum Scale scaling = SCALE_FIT;
 static enum VideoFilter video_filter = FILTER_SHARP_BILINEAR;
 static int running, dirty = 1, menu_focus, launcher_focus;
@@ -1132,6 +1132,7 @@ static void read_wheel(int delta)
      * positive delta steps -1 (up). 21 units per tick. */
     int steps = wheel_delta / 21;
     wheel_delta %= 21;
+    if (screen == SCREEN_TITLE) return;
     if (screen == SCREEN_GAME) battle_wheel_steps = clamp(battle_wheel_steps - steps, -8, 8);
     else while (steps) {
         int direction = steps > 0 ? -1 : 1;
@@ -1233,7 +1234,8 @@ static void read_event(Event e)
 /* ------------------------------------------------------------------ */
 
 enum LauncherRow { ROW_DAILY, ROW_PRACTICE, ROW_EXIT, ROW_COUNT };
-enum { LAUNCH_Y = 155, LAUNCH_H = 43, PAUSE_Y = 62, PAUSE_H = 42 };
+enum { LAUNCH_Y = 155, LAUNCH_H = 43, PAUSE_Y = 62, PAUSE_H = 42,
+       TITLE_ART_Y = 64, TITLE_ART_H = 190, TITLE_BUTTON_Y = 264, TITLE_BUTTON_H = 34 };
 
 static int launcher_rows(void) { return ROW_COUNT; }
 static int pause_rows(void) { return 3 + (audio2 ? 1 : 0) + (native_supported ? 1 : 0); }
@@ -1260,6 +1262,13 @@ static void launcher_activate(int row)
 
 static void menu_confirm(void)
 {
+    if (screen == SCREEN_TITLE) {
+        refresh_launcher_state();
+        launcher_focus = played_today ? ROW_PRACTICE : ROW_DAILY;
+        screen = SCREEN_LAUNCHER;
+        dirty = 1;
+        return;
+    }
     if (screen == SCREEN_LAUNCHER) { launcher_activate(launcher_focus); return; }
     if (screen != SCREEN_MENU) return;
     /* Rows: 0 Resume, 1 Sound, 2 Now Playing (gameview only),
@@ -1292,14 +1301,16 @@ static void menu_confirm(void)
 static void menu_back(void)
 {
     if (screen == SCREEN_MENU) { screen = SCREEN_GAME; dirty = 1; }
-    else if (screen == SCREEN_LAUNCHER) { finish_rom(false); quitting = 1; }
+    else if (screen == SCREEN_LAUNCHER || screen == SCREEN_TITLE) { finish_rom(false); quitting = 1; }
 }
 
 /* Shared drawing/hit-test geometry; never activate a tap outside a row. */
 static void tap_menu_or_launcher(int x, int y)
 {
     if (x < 12 || x >= WIDTH - 12) return;
-    if (screen == SCREEN_LAUNCHER && y >= LAUNCH_Y && y < LAUNCH_Y + launcher_rows() * LAUNCH_H) {
+    if (screen == SCREEN_TITLE && y >= TITLE_BUTTON_Y && y < TITLE_BUTTON_Y + TITLE_BUTTON_H) {
+        menu_confirm();
+    } else if (screen == SCREEN_LAUNCHER && y >= LAUNCH_Y && y < LAUNCH_Y + launcher_rows() * LAUNCH_H) {
         launcher_focus = (y - LAUNCH_Y) / LAUNCH_H;
         launcher_activate(launcher_focus);
     } else if (screen == SCREEN_MENU && y >= PAUSE_Y && y < PAUSE_Y + pause_rows() * PAUSE_H) {
@@ -1329,6 +1340,117 @@ static void selection_row(int y, int height, const char *label, const char *deta
     text_at(24, y + (detail ? 2 : (height - 17) / 2), label, ink, WIDTH - 44);
     if (detail) text_at(24, y + 21, detail, selected ? RGB(0xffd7d7) : GRAY, WIDTH - 44);
     if (selected) text_at(WIDTH - 30, y + (height - 17) / 2, ">", WHITE, WIDTH - 12);
+}
+
+/* Title artwork: an optional 375x190 little-endian RGB565 image in the
+ * card folder. Stream one scanline at a time; no decoder, network, or
+ * additional image-sized allocation. A missing/truncated image falls back
+ * to original, procedurally drawn pixel art. */
+static bool draw_title_asset(void)
+{
+    FILE *f = fopen(APP_DIR "/title.rgb565", "rb");
+    if (!f) return false;
+    struct stat st;
+    bool ok = fstat(fileno(f), &st) == 0 &&
+              st.st_size == (off_t)(WIDTH * TITLE_ART_H * 2);
+    unsigned char row[WIDTH * 2];
+    for (int y = 0; ok && y < TITLE_ART_H; ++y) {
+        if (fread(row, 1, sizeof row, f) != sizeof row) { ok = false; break; }
+        for (int x = 0; x < WIDTH; ++x) {
+            unsigned p = row[x * 2] | ((unsigned)row[x * 2 + 1] << 8);
+            unsigned r = (p >> 11) & 31, g = (p >> 5) & 63, b = p & 31;
+            canvas[(TITLE_ART_Y + y) * WIDTH + x] =
+                RGB(((r * 255 / 31) << 16) | ((g * 255 / 63) << 8) | (b * 255 / 31));
+        }
+    }
+    fclose(f);
+    return ok;
+}
+
+static void title_mountain(int peak_x, int peak_y, int half_width,
+                           uint32_t rock, uint32_t snow)
+{
+    const int bottom = TITLE_ART_Y + TITLE_ART_H;
+    for (int x = 0; x < WIDTH; x += 3) {
+        int d = abs(x - peak_x);
+        if (d >= half_width) continue;
+        int top = peak_y + (bottom - peak_y) * d / half_width;
+        top = (top / 3) * 3;
+        if (top < TITLE_ART_Y) top = TITLE_ART_Y;
+        rect(x, top, 3, bottom - top, rock);
+        int cap = (bottom - top) / 3;
+        if (cap > 0) rect(x, top, 3, cap, snow);
+    }
+}
+
+static void draw_title_fallback(void)
+{
+    for (int y = 0; y < TITLE_ART_H; y += 3)
+        rect(0, TITLE_ART_Y + y, WIDTH, 3,
+             blend_video(RGB(0x172438), RGB(0x7999af), (unsigned)y * 255 / TITLE_ART_H));
+    for (int i = 0; i < 36; ++i)
+        rect((i * 97 + 17) % WIDTH, TITLE_ART_Y + 6 + (i * 31) % 93,
+             i % 4 == 0 ? 3 : 2, 2, RGB(0xc5d7e5));
+    title_mountain(63, 100, 125, RGB(0x425b78), RGB(0xaebfce));
+    title_mountain(291, 90, 155, RGB(0x405975), RGB(0xc2d1dc));
+    title_mountain(187, 80, 136, RGB(0x627c91), RGB(0xe4edf1));
+    rect(0, 230, WIDTH, 24, RGB(0x9ab0bf));
+    rect(0, 247, WIDTH, 7, RGB(0xd9e4e9));
+    /* Small original pixel-art challenger silhouetted against the summit. */
+    rect(174, 174, 27, 6, RGB(0x652b35));
+    rect(171, 180, 33, 8, RGB(0xe05252));
+    rect(180, 188, 18, 15, RGB(0xdeb496));
+    rect(175, 188, 6, 14, RGB(0x26303b));
+    rect(176, 203, 25, 24, RGB(0x9d333e));
+    rect(170, 207, 6, 20, RGB(0x293849));
+    rect(201, 207, 6, 20, RGB(0x293849));
+    rect(178, 227, 9, 18, RGB(0x26303b));
+    rect(190, 227, 9, 18, RGB(0x26303b));
+}
+
+static void title_center(int y, const char *str, uint32_t ink)
+{
+    text_at((WIDTH - text_width(str)) / 2, y, str, ink, WIDTH);
+}
+
+/* Hand-drawn 5x7 display glyphs, enlarged with nearest-neighbour pixels. */
+static void draw_title_logo(void)
+{
+    static const unsigned char letters[][7] = {
+        {30,17,17,17,17,17,30}, /* D */
+        {14,17,17,31,17,17,17}, /* A */
+        {31,4,4,4,4,4,31},      /* I */
+        {16,16,16,16,16,16,31}, /* L */
+        {17,17,10,4,4,4,4},    /* Y */
+        {0,0,0,0,0,0,0},
+        {30,17,17,30,20,18,17}, /* R */
+        {31,16,16,30,16,16,31}, /* E */
+        {30,17,17,17,17,17,30}  /* D */
+    };
+    const int scale = 5, start = (WIDTH - (9 * 6 - 1) * scale) / 2;
+    for (int layer = 0; layer < 2; ++layer)
+        for (int i = 0; i < 9; ++i)
+            for (int y = 0; y < 7; ++y)
+                for (int x = 0; x < 5; ++x)
+                    if (letters[i][y] & (1u << (4 - x)))
+                        rect(start + (i * 6 + x) * scale + (layer ? 0 : 2),
+                             10 + y * scale + (layer ? 0 : 3), scale, scale,
+                             !layer ? RGB(0x6c2634) : i >= 6 ? RGB(0xff6969) : WHITE);
+}
+
+static void draw_title(void)
+{
+    rect(0, 0, WIDTH, HEIGHT, DARK);
+    draw_title_logo();
+    title_center(46, "One battle. Every day.", GRAY);
+    if (!draw_title_asset()) draw_title_fallback();
+    rect(0, TITLE_ART_Y + TITLE_ART_H, WIDTH, 2, RGB(0x723039));
+    rect(74, TITLE_BUTTON_Y, WIDTH - 148, TITLE_BUTTON_H, RGB(0x6f292f));
+    rect(74, TITLE_BUTTON_Y, 3, TITLE_BUTTON_H, RED_INK);
+    title_center(TITLE_BUTTON_Y + 8, "Press Centre", WHITE);
+    if (notice_end > clock_ns())
+        text_at(12, 301, notice, GRAY, WIDTH - 12);
+    else title_center(301, "Return: exit", GRAY);
 }
 
 static void draw_launcher(void)
@@ -1408,10 +1530,12 @@ static void draw_menu(void)
 static void draw_ui(void)
 {
     canvas = platform_canvas();
-    if (screen == SCREEN_LAUNCHER) draw_launcher();
+    if (screen == SCREEN_TITLE) draw_title();
+    else if (screen == SCREEN_LAUNCHER) draw_launcher();
     else if (screen == SCREEN_MENU) draw_menu();
     else draw_game();
     platform_present(screen == SCREEN_GAME);
+    if (screen == SCREEN_TITLE) dirty = 0;
 }
 
 /* ------------------------------------------------------------------ */
