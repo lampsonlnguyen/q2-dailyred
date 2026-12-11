@@ -1336,7 +1336,7 @@ static void selection_row(int y, int height, const char *label, const char *deta
 
 /* Read the approved full-screen artwork, excluding its baked-in old start
  * button. Fit the upper part into the banner without stretching; extend
- * the edge colors into the side gutters. No decoder or image-sized cache. */
+ * the scenery into the side gutters by reflection. No decoder or image-sized cache. */
 static bool draw_title_asset(void)
 {
     FILE *f = fopen(APP_DIR "/title.rgb565", "rb");
@@ -1352,7 +1352,10 @@ static bool draw_title_asset(void)
         if (fseek(f, source_y * (long)sizeof row, SEEK_SET) != 0 ||
             fread(row, 1, sizeof row, f) != sizeof row) { ok = false; break; }
         for (int x = 0; x < WIDTH; ++x) {
-            int sx = clamp((x - left) * WIDTH / art_w, 0, WIDTH - 1);
+            int sx = (x - left) * WIDTH / art_w;
+            if (sx < 0) sx = -sx;
+            if (sx >= WIDTH) sx = 2 * WIDTH - 2 - sx;
+            sx = clamp(sx, 0, WIDTH - 1);
             unsigned p = row[sx * 2] | ((unsigned)row[sx * 2 + 1] << 8);
             unsigned r = (p >> 11) & 31, g = (p >> 5) & 63, b = p & 31;
             canvas[y * WIDTH + x] =
