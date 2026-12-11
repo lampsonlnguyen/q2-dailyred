@@ -86,6 +86,33 @@ the Q2 (Q2 Pod 1.9.0+).
 The first launch creates `/mnt/mmc/dailyred/` (stats, saves, log). If the
 ROM is missing, the launcher says so instead of failing.
 
+## Title screen
+
+Daily Red opens directly on the illustrated title menu. Daily Battle,
+Practice Run and Exit are interactive rows over the top-center of the
+summit artwork, below the logo. The selected row is red; other rows
+are navy. The bottom panel displays the live date, record, win/day
+streaks, daily status and countdown. Use the wheel to select, Centre
+to confirm, or tap a visible row. Return exits; battles return to the
+same title menu. Practice remains available after the daily battle.
+
+The build generates `dist/.dailyred/title-menu.rgb565` from the bundled
+32-color background using Python 3's standard library. It does not contain
+static menu text or example statistics. To use higher-resolution or
+custom artwork, prepare a background without baked-in controls, then run:
+
+```sh
+python3 -m pip install Pillow
+python3 scripts/make-title-art.py daily-red.png
+```
+
+The converter writes a 375×320 little-endian RGB565 image (240,000 bytes).
+Copy it alongside the card app; subsequent builds preserve valid artwork.
+The menu overlays x=104–271, y=64–133; the stats panel starts at y=252.
+No device-side image decoder or network connection is required. Missing
+or invalid assets fall back to the original procedural mountain screen.
+Only distribute artwork you have permission to redistribute.
+
 ## Play
 
 | Q2 button | In battle | In menus |
@@ -100,7 +127,7 @@ Swipe inward from either screen edge to open Pause (Resume / Picture / Exit to l
 
 - The battle starts automatically on entering the summit. Losing does not white you out.
 - After the closing messages the game fades to black; the launcher returns
-  to the title screen after a second.
+  to the launcher after a second.
 - The launcher shows the local date; seeds are generated internally.
 
 ## Daily rules
