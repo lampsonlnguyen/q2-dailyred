@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 from PIL import Image, ImageOps
 
-WIDTH, HEIGHT = 375, 190
+WIDTH, HEIGHT = 375, 320
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
