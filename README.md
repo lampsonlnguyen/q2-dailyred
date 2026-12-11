@@ -88,9 +88,13 @@ ROM is missing, the launcher says so instead of failing.
 
 ## Title screen
 
-Daily Red opens with the bundled retro summit artwork, rendered full-screen
-at 375×320. Press Centre or tap the on-screen start button to continue to
-Daily Battle and Practice Run. Return exits; battles return to the launcher.
+Daily Red opens directly on the illustrated title menu. The upper banner
+uses the bundled retro summit artwork (the old static start button is
+cropped out); the lower panel displays the date, record, streaks, daily
+status/countdown and three selectable rows: Daily Battle, Practice Run,
+and Exit. Use the wheel to select, Centre to confirm, or tap a row.
+Return exits; battles return to the same title menu. Practice remains
+available after completing the daily battle.
 
 The build creates `dist/.dailyred/title.rgb565` using Python 3's standard
 library. The bundled image uses a compact 32-color source. For a higher
