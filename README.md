@@ -86,6 +86,26 @@ the Q2 (Q2 Pod 1.9.0+).
 The first launch creates `/mnt/mmc/dailyred/` (stats, saves, log). If the
 ROM is missing, the launcher says so instead of failing.
 
+## Title screen
+
+Daily Red opens with a pixel-art snowy summit title screen. Press Centre or
+tap the on-screen button to continue to Daily Battle and Practice Run;
+Return exits the app. Battles return directly to the launcher.
+
+You can replace the summit illustration with your own local artwork. For
+example, save the desired WebP as `daily-red.webp`, then run:
+
+```sh
+python3 -m pip install Pillow
+python3 scripts/make-title-art.py daily-red.webp
+```
+
+Copy the resulting `dist/.dailyred/title.rgb565` alongside the installed
+card app. The optional asset is a 375×190 little-endian RGB565 image
+(142,500 bytes), loaded offline without a device-side image decoder. If
+missing or invalid, the built-in artwork is shown. Only distribute artwork
+you have permission to redistribute.
+
 ## Play
 
 | Q2 button | In battle | In menus |
@@ -100,7 +120,7 @@ Swipe inward from either screen edge to open Pause (Resume / Picture / Exit to l
 
 - The battle starts automatically on entering the summit. Losing does not white you out.
 - After the closing messages the game fades to black; the launcher returns
-  to the title screen after a second.
+  to the launcher after a second.
 - The launcher shows the local date; seeds are generated internally.
 
 ## Daily rules
