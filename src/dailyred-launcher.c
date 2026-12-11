@@ -1233,9 +1233,9 @@ static void read_event(Event e)
 /* ------------------------------------------------------------------ */
 
 enum LauncherRow { ROW_DAILY, ROW_PRACTICE, ROW_EXIT, ROW_COUNT };
-enum { LAUNCH_Y = 233, LAUNCH_H = 22, PAUSE_Y = 62, PAUSE_H = 42,
-       TITLE_BANNER_H = 178, TITLE_SOURCE_H = 256, TITLE_ART_Y = 52,
-       TITLE_ART_H = 126 };
+enum { LAUNCH_Y = 64, LAUNCH_H = 24, LAUNCH_X = 104, LAUNCH_W = 168,
+       PAUSE_Y = 62, PAUSE_H = 42, TITLE_STATS_Y = 252,
+       TITLE_ART_Y = 52, TITLE_ART_H = 200 };
 
 static int launcher_rows(void) { return ROW_COUNT; }
 static int pause_rows(void) { return 3 + (audio2 ? 1 : 0) + (native_supported ? 1 : 0); }
@@ -1302,7 +1302,8 @@ static void tap_menu_or_launcher(int x, int y)
 {
     if (x < 12 || x >= WIDTH - 12) return;
     if (screen == SCREEN_LAUNCHER && y >= LAUNCH_Y && y < LAUNCH_Y + launcher_rows() * LAUNCH_H) {
-        if ((y - LAUNCH_Y) % LAUNCH_H >= LAUNCH_H - 3) return;
+        if (x < LAUNCH_X || x >= LAUNCH_X + LAUNCH_W ||
+            (y - LAUNCH_Y) % LAUNCH_H >= LAUNCH_H - 2) return;
         launcher_focus = (y - LAUNCH_Y) / LAUNCH_H;
         launcher_activate(launcher_focus);
     } else if (screen == SCREEN_MENU && y >= PAUSE_Y && y < PAUSE_Y + pause_rows() * PAUSE_H) {
@@ -1334,29 +1335,21 @@ static void selection_row(int y, int height, const char *label, const char *deta
     if (selected) text_at(WIDTH - 30, y + (height - 17) / 2, ">", WHITE, WIDTH - 12);
 }
 
-/* Read the approved full-screen artwork, excluding its baked-in old start
- * button. Fit the upper part into the banner without stretching; extend
- * the scenery into the side gutters by reflection. No decoder or image-sized cache. */
+/* Approved 375x320 title art with the mock-up controls removed.
+ * Read only the visible artwork above the live stats panel, one scanline
+ * at a time. No decoder or additional image-sized allocation. */
 static bool draw_title_asset(void)
 {
-    FILE *f = fopen(APP_DIR "/title.rgb565", "rb");
+    FILE *f = fopen(APP_DIR "/title-menu.rgb565", "rb");
     if (!f) return false;
     struct stat st;
     bool ok = fstat(fileno(f), &st) == 0 &&
               st.st_size == (off_t)(WIDTH * HEIGHT * 2);
     unsigned char row[WIDTH * 2];
-    const int art_w = WIDTH * TITLE_BANNER_H / TITLE_SOURCE_H;
-    const int left = (WIDTH - art_w) / 2;
-    for (int y = 0; ok && y < TITLE_BANNER_H; ++y) {
-        long source_y = y * TITLE_SOURCE_H / TITLE_BANNER_H;
-        if (fseek(f, source_y * (long)sizeof row, SEEK_SET) != 0 ||
-            fread(row, 1, sizeof row, f) != sizeof row) { ok = false; break; }
+    for (int y = 0; ok && y < TITLE_STATS_Y; ++y) {
+        if (fread(row, 1, sizeof row, f) != sizeof row) { ok = false; break; }
         for (int x = 0; x < WIDTH; ++x) {
-            int sx = (x - left) * WIDTH / art_w;
-            if (sx < 0) sx = -sx;
-            if (sx >= WIDTH) sx = 2 * WIDTH - 2 - sx;
-            sx = clamp(sx, 0, WIDTH - 1);
-            unsigned p = row[sx * 2] | ((unsigned)row[sx * 2 + 1] << 8);
+            unsigned p = row[x * 2] | ((unsigned)row[x * 2 + 1] << 8);
             unsigned r = (p >> 11) & 31, g = (p >> 5) & 63, b = p & 31;
             canvas[y * WIDTH + x] =
                 RGB(((r * 255 / 31) << 16) | ((g * 255 / 63) << 8) | (b * 255 / 31));
@@ -1393,12 +1386,12 @@ static void draw_title_fallback(void)
     title_mountain(63, 74, 125, RGB(0x425b78), RGB(0xaebfce));
     title_mountain(291, 68, 155, RGB(0x405975), RGB(0xc2d1dc));
     title_mountain(187, 60, 136, RGB(0x627c91), RGB(0xe4edf1));
-    rect(0, 160, WIDTH, 18, RGB(0xd9e4e9));
-    rect(177, 119, 21, 7, RGB(0xe05252));
-    rect(180, 126, 15, 10, RGB(0xdeb496));
-    rect(177, 136, 21, 14, RGB(0x9d333e));
-    rect(179, 150, 7, 12, RGB(0x26303b));
-    rect(189, 150, 7, 12, RGB(0x26303b));
+    rect(0, 234, WIDTH, 18, RGB(0xd9e4e9));
+    rect(177, 155, 21, 7, RGB(0xe05252));
+    rect(180, 162, 15, 10, RGB(0xdeb496));
+    rect(177, 172, 21, 14, RGB(0x9d333e));
+    rect(179, 186, 7, 12, RGB(0x26303b));
+    rect(189, 186, 7, 12, RGB(0x26303b));
 }
 
 static void title_center(int y, const char *str, uint32_t ink)
@@ -1431,44 +1424,65 @@ static void draw_title_logo(void)
                              !layer ? RGB(0x6c2634) : i >= 6 ? RGB(0xff6969) : WHITE);
 }
 
+/* The title menu is deliberately separate from pause-menu row styling. */
+static void title_menu_row(int row, const char *label, bool enabled)
+{
+    const int x = LAUNCH_X, y = LAUNCH_Y + row * LAUNCH_H;
+    const int w = LAUNCH_W, h = LAUNCH_H - 2;
+    bool selected = row == launcher_focus;
+    uint32_t border = selected ? RGB(0xfff2ed) : RGB(0xb1c7df);
+    uint32_t fill = selected ? RGB(0xc51e37) : RGB(0x203657);
+    uint32_t ink = enabled ? WHITE : RGB(0xb9c3d0);
+    if (!enabled && selected) fill = RGB(0x6b4654);
+    /* Clipped corners, a dark pixel shadow and high-contrast outline. */
+    rect(x + 2, y + 2, w - 2, h, RGB(0x10213a));
+    rect(x + 2, y, w - 4, h, border);
+    rect(x, y + 2, w, h - 4, border);
+    rect(x + 2, y + 2, w - 4, h - 4, fill);
+    if (selected) {
+        for (int col = 0; col < 6; ++col)
+            rect(x + 10 + col, y + h / 2 - (6 - col), 1, 2 * (6 - col), ink);
+    }
+    text_at(x + 24, y + (h - 17) / 2, label, ink, x + w - 7);
+}
+
 static void draw_launcher(void)
 {
     char line[128];
     rect(0, 0, WIDTH, HEIGHT, DARK);
     if (!draw_title_asset()) {
+        rect(0, 0, WIDTH, HEIGHT, DARK);
         draw_title_logo();
         draw_title_fallback();
     }
-    rect(0, TITLE_BANNER_H, WIDTH, 2, RGB(0x723039));
+
+    title_menu_row(ROW_DAILY, "Daily Battle", !rom_missing && !played_today);
+    title_menu_row(ROW_PRACTICE, "Practice Run", !rom_missing);
+    title_menu_row(ROW_EXIT, "Exit", true);
+
+    rect(0, TITLE_STATS_Y, WIDTH, HEIGHT - TITLE_STATS_Y, RGB(0x162239));
+    rect(7, TITLE_STATS_Y, WIDTH - 14, 2, RGB(0xb1c7df));
     unsigned ws, ds;
     dailyred_current_streaks(&stats, today, &ws, &ds);
-    snprintf(line, sizeof line, "%s  |  %u wins / %u battles", today, stats.wins, stats.wins + stats.losses);
-    title_center(181, line, WHITE);
-    snprintf(line, sizeof line, "Win streak: %u    Day streak: %u", ws, ds);
-    title_center(198, line, GRAY);
+    snprintf(line, sizeof line, "%s  |  Wins: %u / %u", today, stats.wins, stats.wins + stats.losses);
+    title_center(254, line, WHITE);
+    snprintf(line, sizeof line, "Win streak: %u   Day streak: %u", ws, ds);
+    title_center(270, line, RGB(0xffd66a));
     if (rom_missing) {
-        title_center(215, "Game ROM missing", RED_INK);
+        title_center(286, "Game ROM missing", RED_INK);
     } else if (played_today) {
         char countdown[9];
         const char *result = dailyred_result_for(&stats, today);
         dailyred_format_countdown(dailyred_ms_until_tomorrow(time(NULL)), countdown);
-        snprintf(line, sizeof line, "%s | Next in %s",
+        snprintf(line, sizeof line, "%s | Next: %s",
                  result && !strcmp(result, "won") ? "Won today" : "Daily complete", countdown);
-        title_center(215, line, ACCENT);
+        title_center(286, line, RGB(0x8fe2ff));
     } else {
-        title_center(215, "Today's challenge is ready.", ACCENT);
+        title_center(286, "Today's challenge is ready.", ACCENT);
     }
-
-    selection_row(LAUNCH_Y, LAUNCH_H,
-                  rom_missing ? "Daily Battle (ROM required)" : played_today ? "Daily Battle (completed)" : "Daily Battle",
-                  NULL, launcher_focus == ROW_DAILY, !rom_missing && !played_today);
-    selection_row(LAUNCH_Y + LAUNCH_H, LAUNCH_H, "Practice Run", NULL,
-                  launcher_focus == ROW_PRACTICE, !rom_missing);
-    selection_row(LAUNCH_Y + 2 * LAUNCH_H, LAUNCH_H, "Exit", NULL,
-                  launcher_focus == ROW_EXIT, true);
     const char *hint = notice_end > clock_ns() ? notice :
         rom_missing ? "Copy dailyred.gba to /.dailyred/" : "Wheel: select   Centre: confirm";
-    text_at(12, 301, hint, GRAY, WIDTH - 12);
+    text_at(12, 302, hint, GRAY, WIDTH - 12);
 }
 
 static void draw_game(void)
