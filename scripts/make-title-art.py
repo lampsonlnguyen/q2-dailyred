@@ -10,7 +10,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path, help="Local source image (PNG, JPEG, WebP, etc.)")
     parser.add_argument("--output", type=Path,
-                        default=Path(__file__).resolve().parents[1] / "dist/.dailyred/title.rgb565")
+                        default=Path(__file__).resolve().parents[1] / "dist/.dailyred/title-menu.rgb565")
     args = parser.parse_args()
     with Image.open(args.image) as source:
         image = ImageOps.fit(ImageOps.exif_transpose(source).convert("RGB"),
