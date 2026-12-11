@@ -1308,7 +1308,8 @@ static void menu_back(void)
 static void tap_menu_or_launcher(int x, int y)
 {
     if (x < 12 || x >= WIDTH - 12) return;
-    if (screen == SCREEN_TITLE && y >= TITLE_BUTTON_Y && y < TITLE_BUTTON_Y + TITLE_BUTTON_H) {
+    if (screen == SCREEN_TITLE && x >= 74 && x < WIDTH - 74 &&
+        y >= TITLE_BUTTON_Y && y < TITLE_BUTTON_Y + TITLE_BUTTON_H) {
         menu_confirm();
     } else if (screen == SCREEN_LAUNCHER && y >= LAUNCH_Y && y < LAUNCH_Y + launcher_rows() * LAUNCH_H) {
         launcher_focus = (y - LAUNCH_Y) / LAUNCH_H;
