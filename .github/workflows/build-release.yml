@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Version tag to publish (e.g. v1.0.1); leave blank for a build only'
+        description: 'Version tag to publish (e.g. v1.0.2); leave blank for a build only'
         required: false
         type: string
 
@@ -71,6 +71,8 @@ jobs:
           unzip -Z1 dist/q2-dailyred.zip | grep -Fx '.dailyred/q2-dailyred'
           unzip -Z1 dist/q2-dailyred.zip | grep -Fx '.dailyred/q2app'
           unzip -Z1 dist/q2-dailyred.zip | grep -Fx '.dailyred/run'
+          unzip -Z1 dist/q2-dailyred.zip | grep -Fx '.dailyred/title-menu.rgb565'
+          test "$(wc -c < dist/.dailyred/title-menu.rgb565)" -eq 240000
       - uses: actions/upload-artifact@v4
         with:
           name: q2-dailyred-card-app
@@ -91,8 +93,8 @@ jobs:
             tag="$REF_NAME"
           elif [[ "$EVENT" == "workflow_dispatch" && -n "$INPUT_TAG" ]]; then
             tag="$INPUT_TAG"
-          elif [[ "$EVENT" == "push" && "$REF_NAME" == "main" ]] && ! gh release view v1.0.1 >/dev/null 2>&1; then
-            tag="v1.0.1"
+          elif [[ "$EVENT" == "push" && "$REF_NAME" == "main" ]] && ! gh release view v1.0.2 >/dev/null 2>&1; then
+            tag="v1.0.2"
           fi
           if [[ -n "$tag" && ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Release tag must be vMAJOR.MINOR.PATCH"
@@ -108,6 +110,8 @@ jobs:
         run: |
           cat > /tmp/release-notes.md <<'NOTES'
           Q2 Daily Red card application for Shanling Q2 Pod 1.9.0+.
+
+          New in v1.0.2: illustrated title screen with interactive top-center Daily Battle, Practice Run and Exit options, live statistics and countdown, clickwheel and touchscreen navigation, and bundled title artwork.
 
           This ZIP contains the Q2 launcher and statically linked gpSP emulator, but **does not contain a Pokémon ROM**.
           Build the Daily Red ROM locally using `scripts/setup-linux.sh`,
