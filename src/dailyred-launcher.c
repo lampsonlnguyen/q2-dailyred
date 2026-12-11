@@ -1309,7 +1309,7 @@ static void tap_menu_or_launcher(int x, int y)
 {
     if (x < 12 || x >= WIDTH - 12) return;
     if (screen == SCREEN_TITLE && x >= 74 && x < WIDTH - 74 &&
-        y >= TITLE_BUTTON_Y && y < TITLE_BUTTON_Y + TITLE_BUTTON_H) {
+        y >= 256 && y < TITLE_BUTTON_Y + TITLE_BUTTON_H) {
         menu_confirm();
     } else if (screen == SCREEN_LAUNCHER && y >= LAUNCH_Y && y < LAUNCH_Y + launcher_rows() * LAUNCH_H) {
         launcher_focus = (y - LAUNCH_Y) / LAUNCH_H;
@@ -1343,7 +1343,7 @@ static void selection_row(int y, int height, const char *label, const char *deta
     if (selected) text_at(WIDTH - 30, y + (height - 17) / 2, ">", WHITE, WIDTH - 12);
 }
 
-/* Title artwork: an optional 375x190 little-endian RGB565 image in the
+/* Title artwork: a full-screen 375x320 little-endian RGB565 image in the
  * card folder. Stream one scanline at a time; no decoder, network, or
  * additional image-sized allocation. A missing/truncated image falls back
  * to original, procedurally drawn pixel art. */
@@ -1353,14 +1353,14 @@ static bool draw_title_asset(void)
     if (!f) return false;
     struct stat st;
     bool ok = fstat(fileno(f), &st) == 0 &&
-              st.st_size == (off_t)(WIDTH * TITLE_ART_H * 2);
+              st.st_size == (off_t)(WIDTH * HEIGHT * 2);
     unsigned char row[WIDTH * 2];
-    for (int y = 0; ok && y < TITLE_ART_H; ++y) {
+    for (int y = 0; ok && y < HEIGHT; ++y) {
         if (fread(row, 1, sizeof row, f) != sizeof row) { ok = false; break; }
         for (int x = 0; x < WIDTH; ++x) {
             unsigned p = row[x * 2] | ((unsigned)row[x * 2 + 1] << 8);
             unsigned r = (p >> 11) & 31, g = (p >> 5) & 63, b = p & 31;
-            canvas[(TITLE_ART_Y + y) * WIDTH + x] =
+            canvas[y * WIDTH + x] =
                 RGB(((r * 255 / 31) << 16) | ((g * 255 / 63) << 8) | (b * 255 / 31));
         }
     }
@@ -1441,10 +1441,17 @@ static void draw_title_logo(void)
 
 static void draw_title(void)
 {
+    if (draw_title_asset()) {
+        if (notice_end > clock_ns()) {
+            rect(0, HEIGHT - 20, WIDTH, 20, DARK);
+            text_at(12, HEIGHT - 19, notice, GRAY, WIDTH - 12);
+        }
+        return;
+    }
     rect(0, 0, WIDTH, HEIGHT, DARK);
     draw_title_logo();
     title_center(46, "One battle. Every day.", GRAY);
-    if (!draw_title_asset()) draw_title_fallback();
+    draw_title_fallback();
     rect(0, TITLE_ART_Y + TITLE_ART_H, WIDTH, 2, RGB(0x723039));
     rect(74, TITLE_BUTTON_Y, WIDTH - 148, TITLE_BUTTON_H, RGB(0x6f292f));
     rect(74, TITLE_BUTTON_Y, 3, TITLE_BUTTON_H, RED_INK);
