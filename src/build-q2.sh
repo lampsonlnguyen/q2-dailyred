@@ -74,6 +74,10 @@ CC_Q2=${CC_Q2:-clang}
 LD_Q2=${LD_Q2:-ld.lld}
 out="$ROOT/dist/.dailyred/q2-dailyred"
 mkdir -p "$ROOT/dist/.dailyred"
+# Generate the default title asset for clean builds; preserve custom artwork.
+if [ ! -f "$ROOT/dist/.dailyred/title.rgb565" ] || [ "$(wc -c < "$ROOT/dist/.dailyred/title.rgb565")" -ne 240000 ]; then
+    python3 "$ROOT/scripts/build-title-art.py" "$ROOT/dist/.dailyred/title.rgb565"
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 for unit in dailyred-launcher dailyred platform crt-q2; do
