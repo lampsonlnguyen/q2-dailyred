@@ -88,17 +88,18 @@ ROM is missing, the launcher says so instead of failing.
 
 ## Title screen
 
-Daily Red opens directly on the illustrated title menu. The upper banner
-uses the bundled retro summit artwork (the old static start button is
-cropped out); the lower panel displays the date, record, streaks, daily
-status/countdown and three selectable rows: Daily Battle, Practice Run,
-and Exit. Use the wheel to select, Centre to confirm, or tap a row.
-Return exits; battles return to the same title menu. Practice remains
-available after completing the daily battle.
+Daily Red opens directly on the illustrated title menu. Daily Battle,
+Practice Run and Exit are interactive rows over the top-center of the
+summit artwork, below the logo. The selected row is red; other rows
+are navy. The bottom panel displays the live date, record, win/day
+streaks, daily status and countdown. Use the wheel to select, Centre
+to confirm, or tap a visible row. Return exits; battles return to the
+same title menu. Practice remains available after the daily battle.
 
-The build creates `dist/.dailyred/title.rgb565` using Python 3's standard
-library. The bundled image uses a compact 32-color source. For a higher
-resolution or custom title image, convert a local image with Pillow:
+The build generates `dist/.dailyred/title-menu.rgb565` from the bundled
+32-color background using Python 3's standard library. It does not contain
+static menu text or example statistics. To use higher-resolution or
+custom artwork, prepare a background without baked-in controls, then run:
 
 ```sh
 python3 -m pip install Pillow
@@ -107,6 +108,7 @@ python3 scripts/make-title-art.py daily-red.png
 
 The converter writes a 375×320 little-endian RGB565 image (240,000 bytes).
 Copy it alongside the card app; subsequent builds preserve valid artwork.
+The menu overlays x=104–271, y=64–133; the stats panel starts at y=252.
 No device-side image decoder or network connection is required. Missing
 or invalid assets fall back to the original procedural mountain screen.
 Only distribute artwork you have permission to redistribute.
