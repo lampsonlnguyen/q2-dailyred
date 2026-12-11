@@ -88,23 +88,24 @@ ROM is missing, the launcher says so instead of failing.
 
 ## Title screen
 
-Daily Red opens with a pixel-art snowy summit title screen. Press Centre or
-tap the on-screen button to continue to Daily Battle and Practice Run;
-Return exits the app. Battles return directly to the launcher.
+Daily Red opens with the bundled retro summit artwork, rendered full-screen
+at 375×320. Press Centre or tap the on-screen start button to continue to
+Daily Battle and Practice Run. Return exits; battles return to the launcher.
 
-You can replace the summit illustration with your own local artwork. For
-example, save the desired WebP as `daily-red.webp`, then run:
+The build creates `dist/.dailyred/title.rgb565` using Python 3's standard
+library. The bundled image uses a compact 32-color source. For a higher
+resolution or custom title image, convert a local image with Pillow:
 
 ```sh
 python3 -m pip install Pillow
-python3 scripts/make-title-art.py daily-red.webp
+python3 scripts/make-title-art.py daily-red.png
 ```
 
-Copy the resulting `dist/.dailyred/title.rgb565` alongside the installed
-card app. The optional asset is a 375×190 little-endian RGB565 image
-(142,500 bytes), loaded offline without a device-side image decoder. If
-missing or invalid, the built-in artwork is shown. Only distribute artwork
-you have permission to redistribute.
+The converter writes a 375×320 little-endian RGB565 image (240,000 bytes).
+Copy it alongside the card app; subsequent builds preserve valid artwork.
+No device-side image decoder or network connection is required. Missing
+or invalid assets fall back to the original procedural mountain screen.
+Only distribute artwork you have permission to redistribute.
 
 ## Play
 
