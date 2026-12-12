@@ -2,7 +2,11 @@
 
 [**Open the Daily Red ROM Patcher →**](https://lampsonlnguyen.github.io/q2-dailyred/)
 
-**Website:** https://lampsonlnguyen.github.io/q2-dailyred/
+**Q2 patcher:** https://lampsonlnguyen.github.io/q2-dailyred/
+
+[**Play the original Daily Red online →**](https://daily-red.com/)
+
+Full credit for the original game and daily battle concept goes to [amoi-builds / Daily Red](https://github.com/amoi-builds/dailyred). This repository is an unofficial Shanling Q2 port, not the original web game.
 
 Battle RED with 100 levels Pokémon every day. A port of
 [Daily Red](https://github.com/amoi-builds/dailyred) to Q2 Pod: one battle
