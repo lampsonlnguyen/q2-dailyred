@@ -59,15 +59,20 @@ jobs:
           sh src/build-q2.sh
           test -s dist/.dailyred/q2-dailyred
           file dist/.dailyred/q2-dailyred
-      - name: Package ROM-free SD card app
+      - name: Package SD card app with Daily Red game data
         run: |
           test ! -f dist/.dailyred/dailyred.gba
+          test -s dist/.dailyred/dailyred
+          test "$(wc -c < dist/.dailyred/dailyred)" -eq 16777216
+          grep -aq DAILYRED-CONF-V2 dist/.dailyred/dailyred
+          grep -aq DAILYRED-STATUS1 dist/.dailyred/dailyred
           (cd dist && zip -qr q2-dailyred.zip .dailyred)
           unzip -t dist/q2-dailyred.zip
           if unzip -Z1 dist/q2-dailyred.zip | grep -Ei '\.(gba|gb|gbc|sav|srm)(\.gz)?$|(^|/)(gba_bios|bios)\.bin$'; then
-            echo "::error::ROM or BIOS included in release archive"
+            echo "::error::Unexpected ROM, BIOS or save filename included in release archive"
             exit 1
           fi
+          unzip -Z1 dist/q2-dailyred.zip | grep -Fx '.dailyred/dailyred'
           unzip -Z1 dist/q2-dailyred.zip | grep -Fx '.dailyred/q2-dailyred'
           unzip -Z1 dist/q2-dailyred.zip | grep -Fx '.dailyred/q2app'
           unzip -Z1 dist/q2-dailyred.zip | grep -Fx '.dailyred/run'
@@ -113,10 +118,8 @@ jobs:
 
           New in v1.0.2: illustrated title screen with interactive top-center Daily Battle, Practice Run and Exit options, live statistics and countdown, clickwheel and touchscreen navigation, and bundled title artwork.
 
-          This ZIP contains the Q2 launcher and statically linked gpSP emulator, but **does not contain a Pokémon ROM**.
-          Build the Daily Red ROM locally using `scripts/setup-linux.sh`,
-          `scripts/fetch-pokefirered.sh`, and `scripts/build-rom-linux.sh`,
-          then copy `.build/rom/dailyred.gba` to `.dailyred/dailyred.gba` on your SD card.
+          This ZIP contains the Q2 launcher, statically linked gpSP emulator and Daily Red GBA game data stored as the extensionless `dailyred` file.
+          Extract the `.dailyred` folder to the root of your SD card. Older installations using `dailyred.gba` are also supported.
 
           Unofficial free fan project. Not affiliated with or endorsed by Nintendo,
           Creatures Inc., GAME FREAK inc. or The Pokémon Company.

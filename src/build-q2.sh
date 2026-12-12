@@ -14,10 +14,8 @@
 # gpsp is fetched once into deps/gpsp (libretro/gpsp @ 5819380, plus
 # patches/gpsp-q2.patch) and built to deps/gpsp/gpsp.a; re-runs reuse it.
 #
-# The ROM is NOT part of this package and is never copied in here: build
-# it with scripts/build-rom-linux.sh and copy .build/rom/dailyred.gba into
-# dist/.dailyred/dailyred.gba yourself before putting the folder on the SD
-# card (see README.md). A built ROM must never be committed.
+# If supplied, package/.dailyred/dailyred is copied as extensionless GBA data.
+# Only bundle game data you have permission to distribute.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 ALLOW_SKIP=0
@@ -97,12 +95,17 @@ echo ">> Linking q2-dailyred"
     "$SYSROOT/lib/libpthread.so.0" "$SYSROOT/lib/libasound.so.2" \
     "$SYSROOT/lib/libgcc_s.so.1" "$SYSROOT/lib/ld-linux-mipsn8.so.1"
 cp -a "$ROOT/package/.dailyred/q2app" "$ROOT/package/.dailyred/run" "$ROOT/dist/.dailyred/"
+if [ -f "$ROOT/package/.dailyred/dailyred" ]; then
+    cp "$ROOT/package/.dailyred/dailyred" "$ROOT/dist/.dailyred/dailyred"
+fi
 chmod 755 "$ROOT/dist/.dailyred/run" "$out"
 echo
 ls -lh "$out"
 file "$out" 2>/dev/null || true
 echo
 echo "Card app: $ROOT/dist/.dailyred/"
-echo "The ROM is NOT included. Copy your locally built ROM in as:"
-echo "  cp .build/rom/dailyred.gba dist/.dailyred/dailyred.gba"
+if [ ! -f "$ROOT/dist/.dailyred/dailyred" ]; then
+    echo "For a local build, copy your ROM as:"
+    echo "  cp .build/rom/dailyred.gba dist/.dailyred/dailyred"
+fi
 echo "Then copy dist/.dailyred/ to the SD card root as /.dailyred/"

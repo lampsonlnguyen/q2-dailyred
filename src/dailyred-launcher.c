@@ -22,7 +22,7 @@
  *   - It never touches a retail ROM. The ROM is built from
  *     pret/pokefirered source + patches/pokefirered-dailyred.patch
  *     (scripts/build-rom-linux.sh) and copied by the user into the app
- *     folder as dailyred.gba; it is patched only in a RAM copy.
+ *     folder as dailyred (or legacy dailyred.gba); it is patched only in a RAM copy.
  *   - It has no save-state support (deliberate: a mid-battle state would
  *     let a lost daily battle be rewound; DESIGN.md §6).
  *   - It has no network, no itch.io, no cover art, no ROM picker.
@@ -64,7 +64,8 @@
 /* Data dir: /mnt/mmc/dailyred on device; --smoke overrides it with argv[3]
  * so the emulator test can run against a scratch directory. */
 static const char *data_dir = DATA_DIR_DEFAULT;
-#define ROM_NAME "dailyred.gba"
+#define ROM_NAME "dailyred"
+#define LEGACY_ROM_NAME "dailyred.gba"
 #define STATS_NAME "stats.json"
 #define DYNAREC_FLAG_NAME "enable-dynarec.txt"
 #define AUDIO_SOURCE_NAME "audio-source.cfg"
@@ -187,7 +188,7 @@ static bool status_unavailable;  /* SYSTEM_RAM not exposed by the core (logged o
 static bool status_fallback;     /* pending was set at boot because status is unavailable */
 static uint64_t finished_at;     /* when phase FINISHED was first seen (close 1 s later) */
 static uint64_t played_redraw_at; /* next 1 s countdown refresh on the launcher */
-static bool rom_missing;         /* no dailyred.gba found at startup */
+static bool rom_missing;         /* no Daily Red game data found at startup */
 
 /* ------------------------------------------------------------------ */
 /* Drawing (q2-boy: rect/draw_mask/text_at, same 16x17 Liberation font) */
@@ -858,15 +859,15 @@ static bool find_rom(char path[PATH_CAP])
         if (snprintf(path, PATH_CAP, "%s", smoke_rom) >= (int)PATH_CAP) return false;
         return true;
     }
-    /* App folder first (where the release install puts it), data dir as
-     * a fallback for emulator testing. */
-    if (join_path(path, PATH_CAP, APP_DIR, ROM_NAME)) {
-        struct stat st;
-        if (!stat(path, &st) && S_ISREG(st.st_mode)) return true;
-    }
-    if (join_path(path, PATH_CAP, data_dir, ROM_NAME)) {
-        struct stat st;
-        if (!stat(path, &st) && S_ISREG(st.st_mode)) return true;
+    /* Prefer bundled extensionless data; accept older installations. */
+    const char *dirs[] = {APP_DIR, data_dir};
+    const char *names[] = {ROM_NAME, LEGACY_ROM_NAME};
+    for (unsigned d = 0; d < 2; ++d) {
+        for (unsigned n = 0; n < 2; ++n) {
+            struct stat st;
+            if (join_path(path, PATH_CAP, dirs[d], names[n]) &&
+                !stat(path, &st) && S_ISREG(st.st_mode)) return true;
+        }
     }
     return false;
 }
@@ -908,7 +909,8 @@ static bool load_rom_daily(void)
 
     struct retro_system_info system_info = {0};
     gpsp.get_system_info(&system_info);
-    struct retro_game_info info = {.path = path};
+    /* gpSP receives a GBA filename hint even when the stored file has no suffix. */
+    struct retro_game_info info = {.path = LEGACY_ROM_NAME};
     char patched_path[PATH_CAP];
     bool use_temp_file = system_info.need_fullpath != 0;
     if (use_temp_file) {
@@ -957,7 +959,7 @@ static bool load_rom_daily(void)
     }
     if (!smoke && av.timing.sample_rate >= 8000 && av.timing.sample_rate <= 192000)
         platform_audio_set_rate((unsigned)(av.timing.sample_rate + 0.5));
-    if (!join_path(game_base, sizeof game_base, data_dir, ROM_NAME)) {
+    if (!join_path(game_base, sizeof game_base, data_dir, LEGACY_ROM_NAME)) {
         core->unload_game();
         release_core();
         if (use_temp_file) unlink(patched_path);
@@ -1309,7 +1311,7 @@ static void launcher_activate(int row)
         return;
     }
     if (row != ROW_DAILY && row != ROW_PRACTICE) return;
-    if (rom_missing) { status("Copy dailyred.gba to /.dailyred/ first."); return; }
+    if (rom_missing) { status("Copy dailyred to /.dailyred/ first."); return; }
     refresh_launcher_state();
     if (row == ROW_DAILY && played_today) {
         status("Daily battle complete. Try Practice Run.");
@@ -1543,7 +1545,7 @@ static void draw_launcher(void)
         title_center(286, "Today's challenge is ready.", ACCENT);
     }
     const char *hint = notice_end > clock_ns() ? notice :
-        rom_missing ? "Copy dailyred.gba to /.dailyred/" : "Wheel: select   Centre: confirm";
+        rom_missing ? "Copy dailyred to /.dailyred/" : "Wheel: select   Centre: confirm";
     text_at(12, 302, hint, GRAY, WIDTH - 12);
 }
 

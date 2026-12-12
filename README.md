@@ -25,7 +25,7 @@ in the launcher.
 
 ```
 pret/pokefirered @ 037335f + Daily Red patch + Q2 ROM patches
-  ── make MODERN=1 ──▶ dailyred.gba (16 MB, built locally, never committed)
+  ── make MODERN=1 ──▶ dailyred.gba (16 MB, built locally)
 Q2 launcher ──▶ today's local date → FNV-1a seed → patch a RAM copy of the ROM
   ──▶ gpSP boots it → the game generates today's team → RED battle starts automatically
   ──▶ launcher polls the game's RAM status block → records win/loss in stats.json
@@ -66,8 +66,8 @@ scripts/build-rom-linux.sh          # → .build/rom/dailyred.gba
 #    clang + ld.lld, and a Q2 sysroot at ~/.cache/q2/sysroot
 sh src/build-q2.sh                  # → dist/.dailyred/ (q2app + run + q2-dailyred)
 
-# 5. Put the locally built ROM into the card package (NOT done by the build)
-cp .build/rom/dailyred.gba dist/.dailyred/dailyred.gba
+# 5. Optional: replace the bundled game data with a locally built ROM
+cp .build/rom/dailyred.gba dist/.dailyred/dailyred
 ```
 
 Host logic tests (seed, stats, ROM patch, status scan) need only a host `cc`:
@@ -80,7 +80,7 @@ sh tests/run_tests.sh
 
 Copy `dist/.dailyred/` to the SD card root as `/.dailyred/` (so the card
 holds `/.dailyred/q2app`, `/.dailyred/run`, `/.dailyred/q2-dailyred` and
-`/.dailyred/dailyred.gba`). Then open Library → Games → **Daily Red** on
+`/.dailyred/dailyred`). Then open Library → Games → **Daily Red** on
 the Q2 (Q2 Pod 1.9.0+).
 
 The first launch creates `/mnt/mmc/dailyred/` (stats, saves, log). If the
@@ -147,5 +147,4 @@ This repo's own code is AGPL-3.0 (`LICENSE`). It builds on Daily Red
 GPL-2.0-or-later files copied from q2-boy and the GPL version 2 terms for
 the combined gpSP binary.
 
-**Never commit a ROM, BIOS, or save file.** `.gitignore` and CI enforce it:
-a `.gba`, `.gba.gz`, BIOS or save file in the repo is a failed build.
+The packaged `dailyred` file is GBA game data, not a native executable. Only distribute game data you have permission to distribute. Do not commit retail ROMs, BIOS files or saves.

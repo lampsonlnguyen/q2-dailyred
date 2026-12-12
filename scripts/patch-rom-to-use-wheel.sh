@@ -20,6 +20,6 @@ sh tests/run_tests.sh
 sh src/build-q2.sh
 grep -aq DAILYRED-CONF-V2 .build/rom/dailyred.gba
 grep -aq DAILYRED-STATUS1 .build/rom/dailyred.gba
-grep -qx audio=0 dist/.dailyred/q2app
-cp .build/rom/dailyred.gba dist/.dailyred/dailyred.gba
+grep -qx audio=1 dist/.dailyred/q2app
+cp .build/rom/dailyred.gba dist/.dailyred/dailyred
 echo "Local SD card package: $ROOT/dist/.dailyred/"

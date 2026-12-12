@@ -6,12 +6,12 @@ Requires a Shanling Q2 running Q2 Pod 1.9.0 or newer.
 
 1. Open the [Releases page](https://github.com/lampsonlnguyen/q2-dailyred/releases) and download the Q2 application archive for a release containing the Q2-specific controls.
 2. Extract the archive and locate the hidden `.dailyred` folder (enable hidden files if necessary).
-3. Build the matching game ROM using the instructions below.
-4. Place `dailyred.gba` inside the extracted `.dailyred` folder.
+3. Verify that the extracted `.dailyred` folder contains the extensionless `dailyred` game data. If building locally, rename `dailyred.gba` to `dailyred` before copying it into that folder.
+4. Existing `dailyred.gba` installations are also supported.
 5. Copy the complete folder to the root of the SD card, not inside Music or Games.
 6. Safely eject the card, then open Library → Games → Daily Red.
 
-The ROM is not distributed with the application. No retail FireRed ROM or BIOS is required by this build.
+The packaged `dailyred` file contains GBA game data. No separate BIOS is required. Only distribute game data you have permission to distribute.
 
 ## 2. Patch and build the ROM (Windows WSL / Ubuntu)
 
@@ -85,7 +85,7 @@ SD card root/
     ├── q2app
     ├── run
     ├── q2-dailyred
-    └── dailyred.gba
+    └── dailyred
 ```
 
 Do not rename the files or create an extra nested .dailyred directory.
@@ -108,7 +108,7 @@ The pause menu offers Resume, Picture and Exit to launcher. Original GBA music a
 
 ## 4. Updates and troubleshooting
 
-- **No ROM found:** verify the exact path `/.dailyred/dailyred.gba` on the SD card.
+- **No ROM found:** verify the exact path `/.dailyred/dailyred` (or legacy `/.dailyred/dailyred.gba`) on the SD card.
 - **ROM has no Daily Red config:** rebuild from the matching source tag, not a retail ROM.
 - **Patch fails or source directory exists:** preserve any local changes by moving the old scratch checkout aside (choose a new backup name if needed), then rerun the fetch and build:
   ```bash
@@ -128,6 +128,6 @@ With clang, lld and a compatible Q2 sysroot at `~/.cache/q2/sysroot` (or set SYS
 bash scripts/patch-rom-to-use-wheel.sh
 ```
 
-This builds the ROM, runs host tests, builds the Q2 application and stages the local package in `dist/.dailyred/`. See [README](README.md) and [DESIGN](DESIGN.md) for development details. Never commit or distribute the generated ROM or save files.
+This builds the ROM, runs host tests, builds the Q2 application and stages the local package in `dist/.dailyred/`. See [README](README.md) and [DESIGN](DESIGN.md) for development details. Do not distribute game data without permission or commit save files.
 
 Daily Red is an unofficial fan project, not affiliated with Nintendo, Creatures Inc., GAME FREAK inc. or The Pokémon Company. See [ATTRIBUTION.md](ATTRIBUTION.md).
