@@ -1,16 +1,11 @@
 # Daily Red for Q2
 
-## Installation
+## v1.0.5
 
-Download the Q2 application archive, extract `.dailyred`, and build the matching ROM from the source code at this release's tag. Follow the [User Guide](https://github.com/lampsonlnguyen/q2-dailyred/blob/main/USER_GUIDE.md) for full Windows WSL/Linux instructions, controls and troubleshooting.
+The release contains no game ROM or BIOS. Read the included `README.txt` inside `.dailyred/` for installation instructions.
 
-ROM-only build (after installing dependencies and checking out the matching release tag):
+Use the [browser patcher](https://lampsonlnguyen.github.io/q2-dailyred/) with your own unmodified English FireRed v1.0 ROM and a matching Daily Red BPS patch. If no published patch is available, follow the [User Guide](USER_GUIDE.md) to build the game data locally.
 
-```bash
-bash scripts/fetch-pokefirered.sh
-bash scripts/build-rom-linux.sh
-```
+Copy the extensionless `dailyred` output into the hidden `.dailyred` folder, then copy the folder to the root of your SD card. Open Library → Games → Daily Red. No ROM or BIOS is included. Existing legacy `dailyred.gba` installations remain supported.
 
-Copy `.build/rom/dailyred.gba` into `.dailyred/`, then copy that folder to the SD card root. Open Library → Games → Daily Red. No Q2 sysroot is required when using the prebuilt application. No ROM or BIOS is included.
-
-Daily Red is an unofficial fan project, not affiliated with Nintendo, Creatures Inc., GAME FREAK inc. or The Pokémon Company.
+Daily Red is an unofficial fan project, not affiliated with or endorsed by Nintendo, Creatures Inc., GAME FREAK inc. or The Pokémon Company.

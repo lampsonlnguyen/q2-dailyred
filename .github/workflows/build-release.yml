@@ -67,11 +67,13 @@ jobs:
           test ! -e dist/.dailyred/dailyred
           (cd dist && zip -qr q2-dailyred.zip .dailyred)
           unzip -t dist/q2-dailyred.zip
-          if unzip -Z1 dist/q2-dailyred.zip | grep -Ei '\.(gba|gb|gbc|sav|srm)(\.gz)?$|(^|/)(gba_bios|bios)\.bin$'; then
+          if unzip -Z1 dist/q2-dailyred.zip | grep -Ei '^\.dailyred/dailyred$|\.(gba|gb|gbc|sav|srm)(\.gz)?$|(^|/)(gba_bios|bios)\.bin$'; then
             echo "::error::Unexpected ROM, BIOS or save filename included in release archive"
             exit 1
           fi
           unzip -Z1 dist/q2-dailyred.zip | grep -Fx '.dailyred/q2-dailyred'
+          unzip -Z1 dist/q2-dailyred.zip | grep -Fx '.dailyred/README.txt'
+          unzip -p dist/q2-dailyred.zip .dailyred/README.txt | grep -F 'https://lampsonlnguyen.github.io/q2-dailyred/'
           unzip -Z1 dist/q2-dailyred.zip | grep -Fx '.dailyred/q2app'
           unzip -Z1 dist/q2-dailyred.zip | grep -Fx '.dailyred/run'
           unzip -Z1 dist/q2-dailyred.zip | grep -Fx '.dailyred/title-menu.rgb565'
@@ -96,8 +98,8 @@ jobs:
             tag="$REF_NAME"
           elif [[ "$EVENT" == "workflow_dispatch" && -n "$INPUT_TAG" ]]; then
             tag="$INPUT_TAG"
-          elif [[ "$EVENT" == "push" && "$REF_NAME" == "main" ]] && ! gh release view v1.0.4 >/dev/null 2>&1; then
-            tag="v1.0.4"
+          elif [[ "$EVENT" == "push" && "$REF_NAME" == "main" ]] && ! gh release view v1.0.5 >/dev/null 2>&1; then
+            tag="v1.0.5"
           fi
           if [[ -n "$tag" && ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Release tag must be vMAJOR.MINOR.PATCH"
@@ -114,9 +116,9 @@ jobs:
           cat > /tmp/release-notes.md <<'NOTES'
           Q2 Daily Red card application for Shanling Q2 Pod 1.9.0+.
 
-          New in v1.0.4: ROM-free distribution and a browser-side BPS patcher. Q2 Pod-compatible menu sensitivity is preserved.
+          New in v1.0.5: ROM-free package with a bundled README explaining browser-based installation. Q2 Pod-compatible menu sensitivity is preserved.
 
-          This ZIP contains the Q2 launcher and statically linked gpSP emulator only. No ROM is included. Use the browser patcher or build game data locally; copy it as `.dailyred/dailyred`. Older installations using `dailyred.gba` are also supported.
+          This ZIP contains the Q2 launcher and statically linked gpSP emulator only. No ROM is included. See the included README.txt and use https://lampsonlnguyen.github.io/q2-dailyred/ to patch your own FireRed v1.0 ROM. If the published BPS patch is unavailable, use a matching local patch or local source build. Copy the resulting game data as `.dailyred/dailyred`. Older installations using `dailyred.gba` are also supported.
 
           Unofficial free fan project. Not affiliated with or endorsed by Nintendo,
           Creatures Inc., GAME FREAK inc. or The Pokémon Company.

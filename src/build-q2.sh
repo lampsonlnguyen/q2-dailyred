@@ -93,7 +93,7 @@ echo ">> Linking q2-dailyred"
     "$SYSROOT/lib/libc.so.6" "$SYSROOT/lib/libm.so.6" "$SYSROOT/lib/libdl.so.2" \
     "$SYSROOT/lib/libpthread.so.0" "$SYSROOT/lib/libasound.so.2" \
     "$SYSROOT/lib/libgcc_s.so.1" "$SYSROOT/lib/ld-linux-mipsn8.so.1"
-cp -a "$ROOT/package/.dailyred/q2app" "$ROOT/package/.dailyred/run" "$ROOT/dist/.dailyred/"
+cp -a "$ROOT/package/.dailyred/q2app" "$ROOT/package/.dailyred/run" "$ROOT/package/.dailyred/README.txt" "$ROOT/dist/.dailyred/"
 chmod 755 "$ROOT/dist/.dailyred/run" "$out"
 echo
 ls -lh "$out"
