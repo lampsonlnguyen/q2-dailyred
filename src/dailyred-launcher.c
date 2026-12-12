@@ -44,6 +44,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <time.h>
@@ -103,6 +104,13 @@ enum VideoFilter { FILTER_NEAREST, FILTER_SHARP_BILINEAR };
 static const char *const scale_names[SCALE_COUNT] = {"Fit", "Crop", "Stretch", "Integer"};
 
 static enum Screen screen = SCREEN_LAUNCHER;
+static int wheel_delta, menu_wheel_remainder;
+static uint64_t wheel_time;
+static void reset_wheel_navigation(void)
+{
+    wheel_delta = menu_wheel_remainder = 0;
+    wheel_time = 0;
+}
 static enum Scale scaling = SCALE_FIT;
 static enum VideoFilter video_filter = FILTER_SHARP_BILINEAR;
 static int running, dirty = 1, menu_focus, launcher_focus;
@@ -988,6 +996,7 @@ static bool load_rom_daily(void)
         }
     }
     screen = SCREEN_GAME;
+    reset_wheel_navigation();
     dirty = 1;
     fprintf(stderr, "ROM loaded: %s (%.3f fps)\n", path, fps);
     return true;
@@ -1119,24 +1128,73 @@ static unsigned physical_to_key(int id)
     return id >= 0 && id < PHYSICAL_COUNT ? keys[id] : 0;
 }
 
-static int wheel_delta;
-static uint64_t wheel_time;
+/* Menu wheel travel follows q2-arcade's firmware-compatible 1/16-unit
+ * threshold. Keep the existing GBA battle mapping independent. */
+
+static int menu_wheel_percent = 50;
+static enum Screen wheel_screen = SCREEN_LAUNCHER;
+
+static void load_menu_wheel_percent(void)
+{
+    FILE *f = fopen("/mnt/data/config.ini", "r");
+    if (!f) return;
+    char line[256];
+    bool q2pod = false;
+    while (fgets(line, sizeof line, f)) {
+        char *p = line + strspn(line, " \t");
+        p[strcspn(p, "\r\n")] = 0;
+        size_t n = strlen(p);
+        while (n && (p[n-1] == ' ' || p[n-1] == '\t')) p[--n] = 0;
+        if (*p == '[') {
+            q2pod = !strcasecmp(p, "[Q2POD]");
+            continue;
+        }
+        if (!q2pod) continue;
+        char *eq = strchr(p, '=');
+        if (!eq) continue;
+        *eq = 0;
+        n = strlen(p);
+        while (n && (p[n-1] == ' ' || p[n-1] == '\t')) p[--n] = 0;
+        if (strcasecmp(p, "WHEELSENSITIVITY")) continue;
+        char *value = eq + 1 + strspn(eq + 1, " \t");
+        char *end;
+        long percent = strtol(value, &end, 10);
+        if (*value >= '1' && *value <= '9' && !*end &&
+            percent >= 10 && percent <= 200 && percent % 10 == 0)
+            menu_wheel_percent = (int)percent;
+    }
+    fclose(f);
+}
 
 static void read_wheel(int delta)
 {
-    uint64_t now = clock_ns();
-    if (!wheel_time || now - wheel_time > 300000000ull) wheel_delta = 0;
-    wheel_time = now;
-    wheel_delta += clamp(delta, -84, 84);
-    /* q2-boy's sign: a negative delta steps the menu +1 (down), a
-     * positive delta steps -1 (up). 21 units per tick. */
-    int steps = wheel_delta / 21;
-    wheel_delta %= 21;
-    if (screen == SCREEN_GAME) battle_wheel_steps = clamp(battle_wheel_steps - steps, -8, 8);
-    else while (steps) {
-        int direction = steps > 0 ? -1 : 1;
+    if (wheel_screen != screen) {
+        menu_wheel_remainder = wheel_delta = 0;
+        wheel_time = 0;
+        wheel_screen = screen;
+    }
+    if (screen == SCREEN_GAME) {
+        uint64_t now = clock_ns();
+        if (!wheel_time || now - wheel_time > 300000000ull) wheel_delta = 0;
+        wheel_time = now;
+        wheel_delta += clamp(delta, -84, 84);
+        int steps = wheel_delta / 21;
+        wheel_delta %= 21;
+        battle_wheel_steps = clamp(battle_wheel_steps - steps, -8, 8);
+        return;
+    }
+    int units = (28 * 16 * 50 + menu_wheel_percent / 2) / menu_wheel_percent;
+    int travel = -clamp(delta, -1000, 1000) * 16;
+    if ((travel > 0 && menu_wheel_remainder < 0) ||
+        (travel < 0 && menu_wheel_remainder > 0))
+        menu_wheel_remainder = 0;
+    menu_wheel_remainder += travel;
+    int steps = menu_wheel_remainder / units;
+    menu_wheel_remainder %= units;
+    while (steps) {
+        int direction = steps > 0 ? 1 : -1;
         menu_move(direction);
-        steps += direction;
+        steps -= direction;
     }
 }
 
@@ -1171,6 +1229,7 @@ static void set_screen_menu(void)
 {
     if (screen != SCREEN_GAME) return;
     screen = SCREEN_MENU;
+    reset_wheel_navigation();
     battle_wheel_steps = 0;
     battle_wheel_release = false;
     menu_focus = 0;
@@ -1203,6 +1262,8 @@ static void read_event(Event e)
         battle_wheel_steps = 0;
         battle_wheel_release = false;
         touch_active = false;
+        menu_wheel_remainder = wheel_delta = 0;
+        wheel_time = 0;
         return;
     }
     int id = decode_key(e), down = e.action == 'd';
@@ -1267,7 +1328,7 @@ static void menu_confirm(void)
     /* Rows: 0 Resume, 1 Sound, 2 Now Playing (gameview only),
      * 3 Picture, 4 Exit to launcher. */
     int row = menu_focus;
-    if (row == 0) { screen = SCREEN_GAME; dirty = 1; return; }
+    if (row == 0) { screen = SCREEN_GAME; reset_wheel_navigation(); dirty = 1; return; }
     int index = 1;
     if (audio2 && row == index++) {
         if (pending_action) return;
@@ -1286,6 +1347,7 @@ static void menu_confirm(void)
     settle_current_run();
     finish_rom(true);
     screen = SCREEN_LAUNCHER;
+    reset_wheel_navigation();
     launcher_focus = 0;
     refresh_launcher_state();
     dirty = 1;
@@ -1602,6 +1664,7 @@ int main(int argc, char **argv)
     }
 
     if (!prepare_dirs()) return 1;
+    load_menu_wheel_percent();
     initialize_palette();
 
     log_launch();
@@ -1690,12 +1753,14 @@ int main(int argc, char **argv)
                 settle_current_run();
                 finish_rom(true);
                 screen = SCREEN_LAUNCHER;
+                reset_wheel_navigation();
                 refresh_launcher_state();
                 status("Battle abandoned: recorded as a loss");
             } else if (finished_at && now - finished_at >= 1000000000ull) {
                 /* Upstream waits 1000 ms after FINISHED, then closes. */
                 finish_rom(true);
                 screen = SCREEN_LAUNCHER;
+                reset_wheel_navigation();
                 refresh_launcher_state();
                 finished_at = 0;
                 if (played_today) launcher_focus = ROW_PRACTICE;
