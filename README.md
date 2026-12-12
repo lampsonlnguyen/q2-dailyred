@@ -1,5 +1,9 @@
 # q2-dailyred
 
+[**Open the Daily Red ROM Patcher →**](https://lampsonlnguyen.github.io/q2-dailyred/)
+
+**Website:** https://lampsonlnguyen.github.io/q2-dailyred/
+
 Battle RED with 100 levels Pokémon every day. A port of
 [Daily Red](https://github.com/amoi-builds/dailyred) to Q2 Pod: one battle
 per day against RED on a snowy summit, with the day's six random level-100
@@ -16,12 +20,17 @@ in the launcher.
 > or The Pokémon Company. Pokémon and all related names, characters and
 > game content are © Nintendo, Creatures Inc. and GAME FREAK inc.
 
-## Downloads and user guide
+## Quick start
 
-- [GitHub Releases](https://github.com/lampsonlnguyen/q2-dailyred/releases)
-- [User Guide — installation, ROM patching, controls and troubleshooting](USER_GUIDE.md)
+1. Open the [Daily Red web patcher](https://lampsonlnguyen.github.io/q2-dailyred/).
+2. Select your own unmodified English FireRed v1.0 ROM and apply the matching Daily Red BPS patch in your browser. If the published patch is unavailable, select a matching local BPS patch or follow the source-build instructions below.
+3. Download the extensionless `dailyred` game data, or create a complete Q2 package on the website.
+4. If downloading game data separately, get the ROM-free app from [GitHub Releases](https://github.com/lampsonlnguyen/q2-dailyred/releases/latest) and place `dailyred` in `.dailyred/`.
+5. Copy `.dailyred/` to your SD card root and open Library → Games → Daily Red.
 
-- [Browser ROM patcher](https://lampsonlnguyen.github.io/q2-dailyred/) — patch your own English FireRed v1.0 ROM locally.
+No ROM is uploaded to the server or included in the current release.
+
+See the [User Guide](USER_GUIDE.md) for installation, controls and troubleshooting.
 
 ## How it works
 
