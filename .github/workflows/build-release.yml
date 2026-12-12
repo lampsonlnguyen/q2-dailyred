@@ -98,8 +98,8 @@ jobs:
             tag="$REF_NAME"
           elif [[ "$EVENT" == "workflow_dispatch" && -n "$INPUT_TAG" ]]; then
             tag="$INPUT_TAG"
-          elif [[ "$EVENT" == "push" && "$REF_NAME" == "main" ]] && ! gh release view v1.0.2 >/dev/null 2>&1; then
-            tag="v1.0.2"
+          elif [[ "$EVENT" == "push" && "$REF_NAME" == "main" ]] && ! gh release view v1.0.3 >/dev/null 2>&1; then
+            tag="v1.0.3"
           fi
           if [[ -n "$tag" && ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Release tag must be vMAJOR.MINOR.PATCH"
@@ -116,7 +116,7 @@ jobs:
           cat > /tmp/release-notes.md <<'NOTES'
           Q2 Daily Red card application for Shanling Q2 Pod 1.9.0+.
 
-          New in v1.0.2: illustrated title screen with interactive top-center Daily Battle, Practice Run and Exit options, live statistics and countdown, clickwheel and touchscreen navigation, and bundled title artwork.
+          New in v1.0.3: Q2 Pod-compatible menu wheel sensitivity, direction-change reset, and bundled extensionless Daily Red game data. Existing battle controls and save paths are preserved.
 
           This ZIP contains the Q2 launcher, statically linked gpSP emulator and Daily Red GBA game data stored as the extensionless `dailyred` file.
           Extract the `.dailyred` folder to the root of your SD card. Older installations using `dailyred.gba` are also supported.
