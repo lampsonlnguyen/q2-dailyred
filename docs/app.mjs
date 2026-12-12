@@ -1,7 +1,7 @@
-import {BASE_SHA1,SIZE,applyBPS,hasMarker,addGameToZip} from "./bps.mjs";
+import {BASE_SHA1,SIZE,applyBPS,hasMarker} from "./bps.mjs";
 const el=id=>document.getElementById(id);
 let rom,patch,game,epoch=0;
-function update(){el("apply").disabled=!(rom&&patch);el("game").disabled=!game;el("zip").disabled=!game;}
+function update(){el("apply").disabled=!(rom&&patch);el("game").disabled=!game;}
 function say(msg){el("status").textContent=msg;}
 async function selectROM(file){
   const id=++epoch;rom=game=null;update();say("");
@@ -34,4 +34,3 @@ async function getFile(path){const res=await fetch(path);if(!res.ok)throw Error(
 el("apply").onclick=()=>{game=null;try{const result=applyBPS(rom,patch);if(result.length!==SIZE||!hasMarker(result,"DAILYRED-CONF-V2")||!hasMarker(result,"DAILYRED-STATUS1"))throw Error("Not a compatible Daily Red build.");game=result;say("Patched and verified. Ready to download.");}catch(e){say(e.message);}update();};
 function save(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 el("game").onclick=()=>save(new Blob([game],{type:"application/octet-stream"}),"dailyred");
-el("zip").onclick=async()=>{const data=game;if(!data)return;el("zip").disabled=true;try{const file=el("app").files[0];if(file&&file.size>32*1024*1024)throw Error("App ZIP too large.");const zip=file?new Uint8Array(await file.arrayBuffer()):await getFile("q2-dailyred.zip");save(addGameToZip(zip,data),"q2-dailyred-ready.zip");say("Complete package downloaded.");}catch(e){say(e.message+" Select the ROM-free app ZIP if needed.");}finally{update();}};
