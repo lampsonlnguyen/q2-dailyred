@@ -14,8 +14,7 @@
 # gpsp is fetched once into deps/gpsp (libretro/gpsp @ 5819380, plus
 # patches/gpsp-q2.patch) and built to deps/gpsp/gpsp.a; re-runs reuse it.
 #
-# If supplied, package/.dailyred/dailyred is copied as extensionless GBA data.
-# Only bundle game data you have permission to distribute.
+# Builds a ROM-free app. Supply game data separately.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 ALLOW_SKIP=0
@@ -95,9 +94,6 @@ echo ">> Linking q2-dailyred"
     "$SYSROOT/lib/libpthread.so.0" "$SYSROOT/lib/libasound.so.2" \
     "$SYSROOT/lib/libgcc_s.so.1" "$SYSROOT/lib/ld-linux-mipsn8.so.1"
 cp -a "$ROOT/package/.dailyred/q2app" "$ROOT/package/.dailyred/run" "$ROOT/dist/.dailyred/"
-if [ -f "$ROOT/package/.dailyred/dailyred" ]; then
-    cp "$ROOT/package/.dailyred/dailyred" "$ROOT/dist/.dailyred/dailyred"
-fi
 chmod 755 "$ROOT/dist/.dailyred/run" "$out"
 echo
 ls -lh "$out"

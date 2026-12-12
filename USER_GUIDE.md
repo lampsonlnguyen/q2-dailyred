@@ -6,16 +6,16 @@ Requires a Shanling Q2 running Q2 Pod 1.9.0 or newer.
 
 1. Open the [Releases page](https://github.com/lampsonlnguyen/q2-dailyred/releases) and download the Q2 application archive for a release containing the Q2-specific controls.
 2. Extract the archive and locate the hidden `.dailyred` folder (enable hidden files if necessary).
-3. Verify that the extracted `.dailyred` folder contains the extensionless `dailyred` game data. If building locally, rename `dailyred.gba` to `dailyred` before copying it into that folder.
+3. Use the [browser patcher](https://lampsonlnguyen.github.io/q2-dailyred/) with your own unmodified English FireRed v1.0 ROM and the matching BPS patch, or build locally below. Copy the output `dailyred` into the extracted folder.
 4. Existing `dailyred.gba` installations are also supported.
 5. Copy the complete folder to the root of the SD card, not inside Music or Games.
 6. Safely eject the card, then open Library → Games → Daily Red.
 
-The packaged `dailyred` file contains GBA game data. No separate BIOS is required. Only distribute game data you have permission to distribute.
+The app ZIP contains no ROM. No separate BIOS is required.
 
 ## 2. Patch and build the ROM (Windows WSL / Ubuntu)
 
-The patches modify FireRed **source code**, not an existing .gba file. You do not need a binary ROM patcher. Use the source code matching your application release.
+The patches modify FireRed **source code**, not an existing .gba file. This is an alternative to using the browser BPS patcher. Use the source code matching your application release.
 
 On Windows, if Ubuntu WSL is not already installed, open PowerShell and run:
 

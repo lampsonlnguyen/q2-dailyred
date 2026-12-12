@@ -33,3 +33,5 @@ bios.bin
 
 # OS / editor noise.
 .DS_Store
+
+/package/.dailyred/dailyred

@@ -21,6 +21,8 @@ in the launcher.
 - [GitHub Releases](https://github.com/lampsonlnguyen/q2-dailyred/releases)
 - [User Guide — installation, ROM patching, controls and troubleshooting](USER_GUIDE.md)
 
+- [Browser ROM patcher](https://lampsonlnguyen.github.io/q2-dailyred/) — patch your own English FireRed v1.0 ROM locally.
+
 ## How it works
 
 ```
@@ -66,7 +68,7 @@ scripts/build-rom-linux.sh          # → .build/rom/dailyred.gba
 #    clang + ld.lld, and a Q2 sysroot at ~/.cache/q2/sysroot
 sh src/build-q2.sh                  # → dist/.dailyred/ (q2app + run + q2-dailyred)
 
-# 5. Optional: replace the bundled game data with a locally built ROM
+# 5. Copy locally built game data into the ROM-free app
 cp .build/rom/dailyred.gba dist/.dailyred/dailyred
 ```
 
@@ -147,4 +149,4 @@ This repo's own code is AGPL-3.0 (`LICENSE`). It builds on Daily Red
 GPL-2.0-or-later files copied from q2-boy and the GPL version 2 terms for
 the combined gpSP binary.
 
-The packaged `dailyred` file is GBA game data, not a native executable. Only distribute game data you have permission to distribute. Do not commit retail ROMs, BIOS files or saves.
+Releases contain no ROM. Generate game data locally or use the browser patcher. See [patcher maintenance](docs/MAINTAINER.md). Only publish patches you have permission to distribute; do not commit full ROMs, BIOS files or saves.
