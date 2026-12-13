@@ -100,7 +100,8 @@ Do not rename the files or create an extra nested .dailyred directory.
 |---|---|
 | Click wheel | Cycle menu and battle choices |
 | Centre | Confirm / A |
-| Return | Back / B |
+| Tap Return | Back / B |
+| Hold Return for 1 second | Exit Daily Red. Leaving an unfinished Daily battle counts as a loss. |
 | Swipe inward from either screen edge | Open pause menu |
 | Previous / Next / Play-Pause | Not mapped to GBA controls |
 

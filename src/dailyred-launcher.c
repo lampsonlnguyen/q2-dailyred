@@ -105,6 +105,8 @@ enum VideoFilter { FILTER_NEAREST, FILTER_SHARP_BILINEAR };
 static const char *const scale_names[SCALE_COUNT] = {"Fit", "Crop", "Stretch", "Integer"};
 
 static enum Screen screen = SCREEN_LAUNCHER;
+static uint64_t return_deadline;
+static enum Screen return_screen;
 static int wheel_delta, menu_wheel_remainder;
 static uint64_t wheel_time;
 static void reset_wheel_navigation(void)
@@ -513,6 +515,7 @@ static bool switch_audio2(enum AudioAction action, bool remember)
 
 static void yield_player(void)
 {
+    return_deadline = 0;
     platform_yield_to_player();
     native_yielded = true;
 }
@@ -1126,7 +1129,7 @@ static int decode_key(Event e)
 static unsigned physical_to_key(int id)
 {
     static const unsigned keys[PHYSICAL_COUNT] =
-        {KEY(B), 0, 0, 0, KEY(A)};
+        {0, 0, 0, 0, KEY(A)};
     return id >= 0 && id < PHYSICAL_COUNT ? keys[id] : 0;
 }
 
@@ -1255,11 +1258,31 @@ static void menu_move(int direction)
     dirty = 1;
 }
 
+/* Wait for release before sending B so a long press only quits. */
+static void read_return(bool down, uint64_t now)
+{
+    if (down) {
+        if (!return_deadline) {
+            return_screen = screen;
+            return_deadline = now + 1000000000ull;
+        }
+    } else if (return_deadline) {
+        bool held = now >= return_deadline;
+        return_deadline = 0;
+        if (held) quitting = 1;
+        else if (screen == return_screen) {
+            if (screen == SCREEN_GAME) pressed_this_frame |= KEY(B);
+            else menu_back();
+        }
+    }
+}
+
 static void read_event(Event e)
 {
     if (e.kind == 'w') { read_wheel(e.x); return; }
     if (e.kind == 't') { read_touch(e.action, e.x, e.y); return; }
     if (e.kind == 'r') { /* input reset (SYN_DROPPED): drop all held keys */
+        return_deadline = 0;
         physical_keys = pressed_this_frame = held_buttons = 0;
         battle_wheel_steps = 0;
         battle_wheel_release = false;
@@ -1270,6 +1293,7 @@ static void read_event(Event e)
     }
     int id = decode_key(e), down = e.action == 'd';
     if (id < 0 || (e.action != 'u' && !down)) return;
+    if (id == P_RETURN) { read_return(down, clock_ns()); return; }
     unsigned bit = 1u << id;
     if (down) {
         if (held_buttons & bit) return; /* held buttons do not auto-repeat */
@@ -1280,8 +1304,6 @@ static void read_event(Event e)
             physical_keys |= keys;
         } else if (id == P_CENTRE) {
             menu_confirm();
-        } else if (id == P_RETURN) {
-            menu_back();
         }
         else if (id == P_PREVIOUS) menu_move(-1);
         else if (id == P_NEXT) menu_move(1);
@@ -1721,9 +1743,10 @@ int main(int argc, char **argv)
     uint64_t next_frame = 0;
     while (!quitting) {
         Event e;
-        for (int i = 0; i < 128 && platform_event(&e); ++i)
+        for (int i = 0; i < 128 && !quitting && platform_event(&e); ++i)
             if (!native_yielded) read_event(e);
         uint64_t now = clock_ns();
+        if (quitting || (return_deadline && now >= return_deadline)) break;
         audio2_poll(now);
         if (notice_end && now >= notice_end) { notice_end = 0; dirty = 1; }
         if (screen == SCREEN_LAUNCHER) {
@@ -1781,6 +1804,7 @@ int main(int argc, char **argv)
         if (dirty && !native_yielded) draw_ui();
         uint64_t deadline = advance ? next_frame : UINT64_MAX;
         deadline = deadline < audio_deadline() ? deadline : audio_deadline();
+        if (return_deadline && return_deadline < deadline) deadline = return_deadline;
         if (notice_end) deadline = deadline < notice_end ? deadline : notice_end;
         if (running) deadline = deadline < next_save ? deadline : next_save;
         if (screen == SCREEN_LAUNCHER && played_redraw_at)

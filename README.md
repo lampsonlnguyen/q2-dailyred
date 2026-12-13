@@ -132,7 +132,8 @@ Only distribute artwork you have permission to redistribute.
 
 | Q2 button | In battle | In menus |
 |---|---|---|
-| Return | B / Back | Back |
+| Tap Return | B / Back | Back |
+| Hold Return for 1 second | Exit Daily Red | Exit Daily Red |
 | Play/Pause | Not mapped to GBA | — |
 | Previous / Next | Not mapped to GBA | — |
 | Centre | A / Confirm | Confirm |
