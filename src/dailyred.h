@@ -115,6 +115,7 @@ enum dailyred_phase {
     DAILYRED_PHASE_BATTLE = 1,
     DAILYRED_PHASE_RESULT = 2,
     DAILYRED_PHASE_FINISHED = 3,
+    DAILYRED_PHASE_EXIT_REQUESTED = 4, /* Confirmed Run in the Q2 ROM. */
 };
 enum dailyred_result {
     DAILYRED_RESULT_NONE = 0,

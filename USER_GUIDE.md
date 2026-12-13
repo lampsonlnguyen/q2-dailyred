@@ -64,6 +64,7 @@ The fetch script downloads the pinned FireRed source and applies these patches i
 | `pokefirered-dailyred.patch` | Daily Red gameplay and launcher integration |
 | `dailyred-direct-battle.patch` | Automatically starts the battle |
 | `dailyred-wheel-rom.patch` | Click-wheel-friendly battle selection |
+| `dailyred-run-exit.patch` | Exit to Q2 Pod when Run is confirmed |
 
 The output is `.build/rom/dailyred.gba` (expected size: 16 MiB). Verify the launcher interface markers:
 
@@ -104,6 +105,10 @@ Do not rename the files or create an extra nested .dailyred directory.
 | Hold Return for 1 second | Exit Daily Red. Leaving an unfinished Daily battle counts as a loss. |
 | Swipe inward from either screen edge | Open pause menu |
 | Previous / Next / Play-Pause | Not mapped to GBA controls |
+
+Select **Run** and press **Centre** to exit straight to Q2 Pod, just like holding Return. Leaving a Daily battle counts as a loss. Practice leaves your record unchanged.
+
+For Run to exit, update both the launcher and the game data. Rebuild with `bash scripts/patch-rom-to-use-wheel.sh` and copy the updated `dist/.dailyred/` folder to the card. Older game data still supports holding Return with the new launcher.
 
 The pause menu offers Resume, Picture and Exit to launcher. Original GBA music and sound effects are enabled by default. On audio2-capable firmware, Sound switches between the game and Q2 music; follow the first-launch prompt to exit and re-enter Games if the manifest was upgraded. Practice Run never changes the daily result.
 

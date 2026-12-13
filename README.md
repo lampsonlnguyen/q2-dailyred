@@ -139,6 +139,10 @@ Only distribute artwork you have permission to redistribute.
 | Centre | A / Confirm | Confirm |
 | Wheel | Cycle battle choices | Move one row |
 
+Select **Run** and press **Centre** to exit straight to Q2 Pod, just like holding Return. Leaving a Daily battle counts as a loss. Practice leaves your record unchanged.
+
+For Run to exit, update both the launcher and the game data. Rebuild with `bash scripts/patch-rom-to-use-wheel.sh` and copy the updated `dist/.dailyred/` folder to the card. Older game data still supports holding Return with the new launcher.
+
 Menus and battles use Q2 Pod’s wheel sensitivity. At 50%, each step takes 56 raw wheel units. Rapid spins are limited to one step every 120 ms.
 
 Swipe inward from either screen edge to open Pause (Resume / Picture / Exit to launcher). Original GBA music and sound effects play by default. On audio2-capable firmware, the pause menu can switch between game sound and Q2 music. On the first launch after updating, exit and re-enter Games if prompted to refresh the manifest.

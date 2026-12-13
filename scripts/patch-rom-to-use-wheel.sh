@@ -6,7 +6,7 @@ cd "$ROOT"
 if [ ! -d .build/pokefirered/.git ]; then
   bash scripts/fetch-pokefirered.sh
 else
-  for name in dailyred-direct-battle.patch dailyred-wheel-rom.patch; do
+  for name in dailyred-direct-battle.patch dailyred-wheel-rom.patch dailyred-run-exit.patch; do
     patch="$ROOT/patches/$name"
     if git -C .build/pokefirered apply --reverse --check "$patch" 2>/dev/null; then
       continue

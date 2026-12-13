@@ -1040,6 +1040,12 @@ static bool poll_status(void)
         status_offset = -1; /* RAM moved/grew: rescan next poll */
         return false;
     }
+    /* Run follows the same shutdown and settlement path as held Return. */
+    if (phase == DAILYRED_PHASE_EXIT_REQUESTED) {
+        battle_seen = true;
+        quitting = 1;
+        return false;
+    }
     /* Practice and smoke runs still scan (the smoke test asserts on the
      * scan), but record nothing. */
     if (practice_mode) return false;
@@ -1761,7 +1767,9 @@ int main(int argc, char **argv)
             }
             core->run();
             pressed_this_frame = 0;
-            if (poll_status()) {
+            bool restarted = poll_status();
+            if (quitting) break;
+            if (restarted) {
                 /* Mid-battle restart detected: end the run now. */
                 settle_current_run();
                 finish_rom(true);
