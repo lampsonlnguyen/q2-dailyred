@@ -1,5 +1,13 @@
 # Daily Red for Q2
 
+## v1.0.6
+
+Hold Return for one second to exit to Q2 Pod. Tap Return for B or Back. Wheel navigation is slower in battle and menus, respects system sensitivity, and drops extra steps from fast spins.
+
+These controls work with existing game data. To make Run exit directly to Q2 Pod, rebuild the game data with this version's `bash scripts/patch-rom-to-use-wheel.sh` or use a matching BPS patch. No updated BPS is bundled. Exiting an unfinished Daily battle counts as a loss. Practice leaves your record unchanged.
+
+Keep your existing saves and stats when updating the launcher.
+
 ## v1.0.5
 
 The release contains no game ROM or BIOS. Read the included `README.txt` inside `.dailyred/` for installation instructions.

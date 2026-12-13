@@ -98,8 +98,8 @@ jobs:
             tag="$REF_NAME"
           elif [[ "$EVENT" == "workflow_dispatch" && -n "$INPUT_TAG" ]]; then
             tag="$INPUT_TAG"
-          elif [[ "$EVENT" == "push" && "$REF_NAME" == "main" ]] && ! gh release view v1.0.5 >/dev/null 2>&1; then
-            tag="v1.0.5"
+          elif [[ "$EVENT" == "push" && "$REF_NAME" == "main" ]] && ! gh release view v1.0.6 >/dev/null 2>&1; then
+            tag="v1.0.6"
           fi
           if [[ -n "$tag" && ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Release tag must be vMAJOR.MINOR.PATCH"
@@ -116,7 +116,11 @@ jobs:
           cat > /tmp/release-notes.md <<'NOTES'
           Q2 Daily Red card application for Shanling Q2 Pod 1.9.0+.
 
-          New in v1.0.5: ROM-free package with a bundled README explaining browser-based installation. Q2 Pod-compatible menu sensitivity is preserved.
+          Hold Return for one second to exit to Q2 Pod. Tap Return for B or Back. Wheel navigation is slower in battle and menus, respects system sensitivity, and drops extra steps from fast spins.
+
+          These controls work with existing game data. To make Run exit directly to Q2 Pod, rebuild the game data with this version's `bash scripts/patch-rom-to-use-wheel.sh` or use a matching BPS patch. No updated BPS is bundled. Exiting an unfinished Daily battle counts as a loss. Practice leaves your record unchanged.
+
+          Keep your existing saves and stats when updating the launcher.
 
           This ZIP contains the Q2 launcher and statically linked gpSP emulator only. No ROM is included. See the included README.txt and use https://lampsonlnguyen.github.io/q2-dailyred/ to patch your own FireRed v1.0 ROM. If the published BPS patch is unavailable, use a matching local patch or local source build. Copy the resulting game data as `.dailyred/dailyred`. Older installations using `dailyred.gba` are also supported.
 
