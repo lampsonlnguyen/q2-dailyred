@@ -137,7 +137,9 @@ Only distribute artwork you have permission to redistribute.
 | Play/Pause | Not mapped to GBA | — |
 | Previous / Next | Not mapped to GBA | — |
 | Centre | A / Confirm | Confirm |
-| Wheel | Cycle battle choices | Step (21/tick) |
+| Wheel | Cycle battle choices | Move one row |
+
+Menus and battles use Q2 Pod’s wheel sensitivity. At 50%, each step takes 56 raw wheel units. Rapid spins are limited to one step every 120 ms.
 
 Swipe inward from either screen edge to open Pause (Resume / Picture / Exit to launcher). Original GBA music and sound effects play by default. On audio2-capable firmware, the pause menu can switch between game sound and Q2 music. On the first launch after updating, exit and re-enter Games if prompted to refresh the manifest.
 

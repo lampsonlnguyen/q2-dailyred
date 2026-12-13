@@ -107,12 +107,12 @@ static const char *const scale_names[SCALE_COUNT] = {"Fit", "Crop", "Stretch", "
 static enum Screen screen = SCREEN_LAUNCHER;
 static uint64_t return_deadline;
 static enum Screen return_screen;
-static int wheel_delta, menu_wheel_remainder;
-static uint64_t wheel_time;
+static int wheel_delta;
+static uint64_t wheel_time, wheel_ready_at;
 static void reset_wheel_navigation(void)
 {
-    wheel_delta = menu_wheel_remainder = 0;
-    wheel_time = 0;
+    wheel_delta = 0;
+    wheel_time = wheel_ready_at = 0;
 }
 static enum Scale scaling = SCALE_FIT;
 static enum VideoFilter video_filter = FILTER_SHARP_BILINEAR;
@@ -755,7 +755,7 @@ static void input_poll(void) {}
 
 /* Physical + touch state, OR'd like q2-boy's input_state(). */
 static unsigned physical_keys, pressed_this_frame;
-static int battle_wheel_steps;
+static int battle_wheel_step;
 static bool battle_wheel_release;
 
 static int16_t input_state(unsigned port, unsigned device, unsigned index, unsigned id)
@@ -981,7 +981,7 @@ static bool load_rom_daily(void)
     status_fallback = false;
     finished_at = 0;
     physical_keys = pressed_this_frame = 0;
-    battle_wheel_steps = 0;
+    battle_wheel_step = 0;
     battle_wheel_release = false;
     if (!smoke) {
         /* The day counts as played from the moment RED's battle starts —
@@ -1133,13 +1133,10 @@ static unsigned physical_to_key(int id)
     return id >= 0 && id < PHYSICAL_COUNT ? keys[id] : 0;
 }
 
-/* Menu wheel travel follows q2-arcade's firmware-compatible 1/16-unit
- * threshold. Keep the existing GBA battle mapping independent. */
-
-static int menu_wheel_percent = 50;
+static int wheel_percent = 50;
 static enum Screen wheel_screen = SCREEN_LAUNCHER;
 
-static void load_menu_wheel_percent(void)
+static void load_wheel_percent(void)
 {
     FILE *f = fopen("/mnt/data/config.ini", "r");
     if (!f) return;
@@ -1166,7 +1163,7 @@ static void load_menu_wheel_percent(void)
         long percent = strtol(value, &end, 10);
         if (*value >= '1' && *value <= '9' && !*end &&
             percent >= 10 && percent <= 200 && percent % 10 == 0)
-            menu_wheel_percent = (int)percent;
+            wheel_percent = (int)percent;
     }
     fclose(f);
 }
@@ -1174,33 +1171,25 @@ static void load_menu_wheel_percent(void)
 static void read_wheel(int delta)
 {
     if (wheel_screen != screen) {
-        menu_wheel_remainder = wheel_delta = 0;
-        wheel_time = 0;
+        reset_wheel_navigation();
         wheel_screen = screen;
     }
-    if (screen == SCREEN_GAME) {
-        uint64_t now = clock_ns();
-        if (!wheel_time || now - wheel_time > 300000000ull) wheel_delta = 0;
-        wheel_time = now;
-        wheel_delta += clamp(delta, -84, 84);
-        int steps = wheel_delta / 21;
-        wheel_delta %= 21;
-        battle_wheel_steps = clamp(battle_wheel_steps - steps, -8, 8);
-        return;
-    }
-    int units = (28 * 16 * 50 + menu_wheel_percent / 2) / menu_wheel_percent;
-    int travel = -clamp(delta, -1000, 1000) * 16;
-    if ((travel > 0 && menu_wheel_remainder < 0) ||
-        (travel < 0 && menu_wheel_remainder > 0))
-        menu_wheel_remainder = 0;
-    menu_wheel_remainder += travel;
-    int steps = menu_wheel_remainder / units;
-    menu_wheel_remainder %= units;
-    while (steps) {
-        int direction = steps > 0 ? 1 : -1;
-        menu_move(direction);
-        steps -= direction;
-    }
+    uint64_t now = clock_ns();
+    if (!delta || now < wheel_ready_at) return;
+    int travel = -clamp(delta, -1000, 1000);
+    if (now - wheel_time > 300000000ull || (travel > 0) != (wheel_delta > 0))
+        wheel_delta = 0;
+    wheel_time = now;
+    wheel_delta += travel;
+
+    /* 56 raw units at the default 50%. Discard overshoot so a flick
+     * cannot queue extra choices after the wheel stops. */
+    if (abs(wheel_delta) * wheel_percent < 56 * 50) return;
+    int direction = wheel_delta > 0 ? 1 : -1;
+    wheel_delta = 0;
+    wheel_ready_at = now + 120000000ull;
+    if (screen == SCREEN_GAME) battle_wheel_step = direction;
+    else menu_move(direction);
 }
 
 /* An inward swipe from either edge opens the pause menu during a battle. */
@@ -1235,7 +1224,7 @@ static void set_screen_menu(void)
     if (screen != SCREEN_GAME) return;
     screen = SCREEN_MENU;
     reset_wheel_navigation();
-    battle_wheel_steps = 0;
+    battle_wheel_step = 0;
     battle_wheel_release = false;
     menu_focus = 0;
     dirty = 1;
@@ -1284,11 +1273,10 @@ static void read_event(Event e)
     if (e.kind == 'r') { /* input reset (SYN_DROPPED): drop all held keys */
         return_deadline = 0;
         physical_keys = pressed_this_frame = held_buttons = 0;
-        battle_wheel_steps = 0;
+        battle_wheel_step = 0;
         battle_wheel_release = false;
         touch_active = false;
-        menu_wheel_remainder = wheel_delta = 0;
-        wheel_time = 0;
+        reset_wheel_navigation();
         return;
     }
     int id = decode_key(e), down = e.action == 'd';
@@ -1688,7 +1676,7 @@ int main(int argc, char **argv)
     }
 
     if (!prepare_dirs()) return 1;
-    load_menu_wheel_percent();
+    load_wheel_percent();
     initialize_palette();
 
     log_launch();
@@ -1765,10 +1753,10 @@ int main(int argc, char **argv)
             next_frame += period;
             launch_stage = have_frame ? 4 : 3;
             if (battle_wheel_release) battle_wheel_release = false;
-            else if (battle_wheel_steps) {
-                bool right = battle_wheel_steps > 0;
+            else if (battle_wheel_step) {
+                bool right = battle_wheel_step > 0;
                 pressed_this_frame |= right ? KEY(RIGHT) : KEY(LEFT);
-                battle_wheel_steps += right ? -1 : 1;
+                battle_wheel_step = 0;
                 battle_wheel_release = true;
             }
             core->run();
