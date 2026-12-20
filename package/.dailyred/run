@@ -5,7 +5,12 @@
 # restart loop: either would make the firmware believe the game has exited
 # while its orphan still owns the framebuffer or ALSA.
 set -eu
-dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# Q2 Pod sets Q2_APP_DIR (.<id> or .q2/apps/<id>); older firmware: from $0.
+if [ -z "${Q2_APP_DIR:-}" ]; then
+    Q2_APP_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd) || exit 1
+fi
+export Q2_APP_DIR
+dir=$Q2_APP_DIR
 cp -f "$dir/q2-dailyred" /tmp/q2-dailyred.bin
 chmod 755 /tmp/q2-dailyred.bin
 

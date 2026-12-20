@@ -59,7 +59,9 @@
 /* App folder on the SD card (the firmware launches /.dailyred/run, which
  * copies the binary to /tmp — so the app folder is a fixed path, not
  * derived from /proc/self/exe). */
-#define APP_DIR "/mnt/mmc/.dailyred"
+#define Q2_APP_ID "dailyred"
+#include "q2_app_dir.h"   /* .dailyred, or .q2/apps/dailyred on Q2 Pod 2.x (the run script exports it) */
+#define APP_DIR q2_app_dir()
 #define DATA_DIR_DEFAULT "/mnt/mmc/dailyred"
 /* Data dir: /mnt/mmc/dailyred on device; --smoke overrides it with argv[3]
  * so the emulator test can run against a scratch directory. */
@@ -1420,7 +1422,7 @@ static void selection_row(int y, int height, const char *label, const char *deta
  * at a time. No decoder or additional image-sized allocation. */
 static bool draw_title_asset(void)
 {
-    FILE *f = fopen(APP_DIR "/title-menu.rgb565", "rb");
+    FILE *f = fopen(q2_app_path("title-menu.rgb565"), "rb");
     if (!f) return false;
     struct stat st;
     bool ok = fstat(fileno(f), &st) == 0 &&
