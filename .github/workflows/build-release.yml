@@ -98,8 +98,8 @@ jobs:
             tag="$REF_NAME"
           elif [[ "$EVENT" == "workflow_dispatch" && -n "$INPUT_TAG" ]]; then
             tag="$INPUT_TAG"
-          elif [[ "$EVENT" == "push" && "$REF_NAME" == "main" ]] && ! gh release view v1.0.6 >/dev/null 2>&1; then
-            tag="v1.0.6"
+          elif [[ "$EVENT" == "push" && "$REF_NAME" == "main" ]] && ! gh release view v1.0.7 >/dev/null 2>&1; then
+            tag="v1.0.7"
           fi
           if [[ -n "$tag" && ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Release tag must be vMAJOR.MINOR.PATCH"
@@ -115,6 +115,8 @@ jobs:
         run: |
           cat > /tmp/release-notes.md <<'NOTES'
           Q2 Daily Red card application for Shanling Q2 Pod 1.9.0+.
+
+          New in v1.0.7: works from either app folder. On Q2 Pod 2.0.6 and later the App Store can keep Daily Red in `.q2/apps/dailyred/` instead of `.dailyred/` at the card's root; saves and stats move with it.
 
           Hold Return for one second to exit to Q2 Pod. Tap Return for B or Back. Wheel navigation is slower in battle and menus, respects system sensitivity, and drops extra steps from fast spins.
 

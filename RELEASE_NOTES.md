@@ -1,5 +1,9 @@
 # Daily Red for Q2
 
+## v1.0.7
+
+Works from either app folder. On Q2 Pod 2.0.6 and later the App Store can keep Daily Red in `.q2/apps/dailyred/` instead of `.dailyred/` at the card's root (`relocatable=1`); saves and stats move with it. The launcher finds its folder from `Q2_APP_DIR`.
+
 ## v1.0.6
 
 Hold Return for one second to exit to Q2 Pod. Tap Return for B or Back. Wheel navigation is slower in battle and menus, respects system sensitivity, and drops extra steps from fast spins.
