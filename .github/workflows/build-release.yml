@@ -132,7 +132,8 @@ jobs:
           Creatures Inc. and GAME FREAK inc.
           NOTES
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/q2-dailyred.zip --clobber
+            # Fails if the file is already there: a published file is never replaced.
+            gh release upload "$TAG" dist/q2-dailyred.zip
           else
             gh release create "$TAG" dist/q2-dailyred.zip \
               --target "$GITHUB_SHA" --title "Q2 Daily Red ${TAG#v}" \
